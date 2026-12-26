@@ -1,0 +1,35 @@
+:root {
+    --rose: #b95772;
+    --rose-dark: #96445d;
+    --ink: #332a2d;
+    --muted: #74686c;
+    --blush: #fff5f5;
+}
+
+body { color: var(--ink); font-family: Inter, "Segoe UI", sans-serif; }
+.brand { color: var(--ink); letter-spacing: -.05em; font-size: 1.45rem; }
+.brand span, .hero h1 span { color: var(--rose); }
+.hero { background: linear-gradient(120deg, #fff8f7 0%, #fff 58%, #fdf0f3 100%); }
+.min-vh-hero { min-height: 570px; }
+.eyebrow { color: var(--rose); font-weight: 700; font-size: .76rem; letter-spacing: .16em; }
+.hero-copy { max-width: 590px; line-height: 1.75; }
+.btn-rose { color: white; background: var(--rose); border-color: var(--rose); border-radius: 999px; }
+.btn-rose:hover, .btn-rose:focus { color: white; background: var(--rose-dark); border-color: var(--rose-dark); }
+.hero-card { min-height: 390px; border-radius: 46% 46% 28px 28px; background: linear-gradient(145deg, #edc3cb, #f8e3e5 55%, #f4d8dc); position: relative; overflow: hidden; display: grid; place-items: center; box-shadow: 0 24px 60px #a4516920; }
+.hero-card-content { z-index: 1; text-align: center; color: #714657; }
+.hero-card-content .display-1 { color: #a85871; font-size: 7rem; line-height: 1; }
+.tracking { letter-spacing: .17em; font-size: .68rem; }
+.orb { position: absolute; border: 1px solid #fff9; border-radius: 50%; }
+.orb-one { width: 300px; height: 300px; }
+.orb-two { width: 390px; height: 390px; }
+.sparkle { position: absolute; color: white; font-size: 2.2rem; }
+.sparkle-one { top: 22%; right: 18%; }.sparkle-two { bottom: 20%; left: 17%; }
+.section-heading { max-width: 650px; }
+.section-heading h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: .8rem; }
+.info-card { background: #fff; border: 1px solid #f2e8ea; border-radius: 18px; padding: 1.65rem; box-shadow: 0 10px 35px #5a29310a; }
+.info-card h3 { font-size: 1.15rem; margin: 1.2rem 0 .65rem; }
+.info-card p { line-height: 1.7; }
+.icon-badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; color: var(--rose); background: var(--blush); font-weight: 700; }
+.footer { border-top: 1px solid #f2e8ea; background: #fffafa; }
+
+@media (max-width: 991.98px) { .min-vh-hero { min-height: auto; padding: 3rem 0; }.hero-card { min-height: 330px; max-width: 470px; margin: 0 auto; } }

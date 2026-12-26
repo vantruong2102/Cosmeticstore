@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CosmeticStore | Quản lý cửa hàng mỹ phẩm</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top">
+    <div class="container py-2">
+        <a class="navbar-brand fw-bold brand" href="/">cosmetic<span>store</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+                <li class="nav-item"><a class="nav-link active" href="#gioi-thieu">Giới thiệu</a></li>
+                <li class="nav-item"><a class="nav-link" href="#nen-tang">Nền tảng</a></li>
+                <li class="nav-item" sec:authorize="isAnonymous()"><a class="btn btn-rose px-4" th:href="@{/login}">Đăng nhập</a></li>
+                <li class="nav-item d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
+                    <span class="small text-secondary" sec:authentication="name"></span>
+                    <form th:action="@{/logout}" method="post">
+                        <button class="btn btn-outline-secondary btn-sm" type="submit">Đăng xuất</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main>
+    <section class="hero" id="gioi-thieu">
+        <div class="container py-5">
+            <div class="row align-items-center min-vh-hero g-5">
+                <div class="col-lg-7">
+                    <p class="eyebrow mb-3">CHĂM SÓC CỬA HÀNG CỦA BẠN</p>
+                    <h1 class="display-3 fw-semibold mb-4">Quản lý tinh gọn,<br><span>kinh doanh rạng rỡ.</span></h1>
+                    <p class="lead text-secondary mb-4 hero-copy">CosmeticStore là nền tảng ứng dụng quản lý bán hàng dành cho cửa hàng mỹ phẩm, được xây dựng với Java, Spring Boot và Salespoint Framework.</p>
+                    <a class="btn btn-rose btn-lg px-4" href="#nen-tang">Tìm hiểu nền tảng <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="col-lg-5">
+                    <div class="hero-card">
+                        <div class="orb orb-one"></div><div class="orb orb-two"></div>
+                        <div class="hero-card-content">
+                            <span class="small text-uppercase tracking">BEAUTY · CARE · STORE</span>
+                            <div class="display-1 my-3" aria-hidden="true">✿</div>
+                            <p class="mb-0 fs-5">Mỗi ngày thêm<br><strong>một chút rạng rỡ.</strong></p>
+                        </div>
+                        <span class="sparkle sparkle-one">✦</span><span class="sparkle sparkle-two">✧</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5" id="nen-tang">
+        <div class="container py-lg-4">
+            <div class="text-center mx-auto section-heading">
+                <p class="eyebrow">NỀN TẢNG DỰ ÁN</p>
+                <h2 class="fw-semibold">Sẵn sàng cho những bước phát triển tiếp theo</h2>
+                <p class="text-secondary">Project nền tảng cho đồ án Phát triển phần mềm hướng đối tượng.</p>
+            </div>
+            <div class="row g-4 mt-3">
+                <div class="col-md-4"><article class="info-card h-100"><div class="icon-badge">01</div><h3>Quản lý bán hàng</h3><p class="text-secondary mb-0">Tích hợp Salespoint Framework làm nền tảng cho các nghiệp vụ bán hàng trong những giai đoạn tiếp theo.</p></article></div>
+                <div class="col-md-4"><article class="info-card h-100"><div class="icon-badge">02</div><h3>Giao diện thân thiện</h3><p class="text-secondary mb-0">Spring MVC, Thymeleaf và Bootstrap tạo nên giao diện web sáng, rõ ràng và dễ sử dụng.</p></article></div>
+                <div class="col-md-4"><article class="info-card h-100"><div class="icon-badge">03</div><h3>Cấu hình linh hoạt</h3><p class="text-secondary mb-0">Dùng H2 cho môi trường phát triển và sẵn sàng kết nối PostgreSQL qua biến môi trường.</p></article></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer py-4">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+        <span class="fw-semibold brand">cosmetic<span>store</span></span>
+        <span class="text-secondary">Đồ án Phát triển phần mềm hướng đối tượng · Salespoint Framework</span>
+    </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
