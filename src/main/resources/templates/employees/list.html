@@ -8,17 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="page-bg">
-<nav class="navbar bg-white border-bottom">
-    <div class="container py-2">
-        <a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a>
-        <div class="d-flex align-items-center gap-2">
-            <a class="btn btn-light btn-sm" th:href="@{/staff/products}">Sản phẩm</a>
-            <a class="btn btn-light btn-sm" th:href="@{/manager/brands}">Thương hiệu</a>
-            <span sec:authentication="name" class="small text-secondary"></span>
-            <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit">Đăng xuất</button></form>
-        </div>
-    </div>
-</nav>
+<nav th:replace="~{fragments/navbar :: main('employees')}"></nav>
 <main class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div><p class="eyebrow mb-2">QUẢN TRỊ NHÂN SỰ</p><h1 class="h2 mb-1">Quản lý nhân viên</h1><p class="text-secondary mb-0">Tài khoản Salespoint dùng chung cho đăng nhập và phân quyền.</p></div>

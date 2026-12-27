@@ -8,12 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="login-page">
-<nav class="navbar navbar-light bg-white border-bottom">
-    <div class="container py-2">
-        <a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a>
-        <a class="nav-link" th:href="@{/}">Trang chủ</a>
-    </div>
-</nav>
+<nav th:replace="~{fragments/navbar :: main('login')}"></nav>
 <main class="container py-5">
     <section class="login-card mx-auto">
         <p class="eyebrow mb-2">COSMETICSTORE</p>
@@ -23,8 +18,10 @@
         <div class="alert alert-danger" role="alert" th:if="${param.error}">
             Tên đăng nhập hoặc mật khẩu không đúng.
         </div>
-        <div class="alert alert-success" role="status" th:if="${param.logout}">
-            Bạn đã đăng xuất.
+        <div class="app-toast-stack" aria-live="polite" aria-atomic="true">
+            <div class="app-toast app-toast-success" role="status" th:if="${param.logout}">
+                <span>Bạn đã đăng xuất.</span><button type="button" class="app-toast-close" aria-label="Đóng thông báo">×</button>
+            </div>
         </div>
 
         <form th:action="@{/login}" method="post" sec:authorize="isAnonymous()">

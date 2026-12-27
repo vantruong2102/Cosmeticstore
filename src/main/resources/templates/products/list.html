@@ -8,15 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="page-bg">
-<nav class="navbar bg-white border-bottom">
-    <div class="container py-2">
-        <a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a>
-        <div class="d-flex align-items-center gap-3">
-            <span sec:authentication="name" class="small text-secondary"></span>
-            <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary btn-sm">Đăng xuất</button></form>
-        </div>
-    </div>
-</nav>
+<nav th:replace="~{fragments/navbar :: main('products')}"></nav>
 <main class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
@@ -24,7 +16,7 @@
             <h1 class="h2 mb-1">Sản phẩm mỹ phẩm</h1>
             <p class="text-secondary mb-0">Tìm sản phẩm theo tên, danh mục và thương hiệu.</p>
         </div>
-        <div sec:authorize="hasRole('MANAGER')" class="d-flex gap-2"><a class="btn btn-outline-secondary" th:href="@{/manager/brands}">Quản lý thương hiệu</a><a class="btn btn-outline-secondary" th:href="@{/manager/employees}">Quản lý nhân viên</a><a class="btn btn-rose px-4" th:href="@{/manager/products/new}">Thêm sản phẩm</a></div>
+        <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" th:href="@{/staff/inventory}">Xem tồn kho</a><div sec:authorize="hasRole('MANAGER')" class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" th:href="@{/manager/brands}">Quản lý thương hiệu</a><a class="btn btn-outline-secondary" th:href="@{/manager/employees}">Quản lý nhân viên</a><a class="btn btn-rose px-4" th:href="@{/manager/products/new}">Thêm sản phẩm</a></div></div>
     </div>
     <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
 

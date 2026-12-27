@@ -9,6 +9,20 @@
 body { color: var(--ink); font-family: Inter, "Segoe UI", sans-serif; }
 .brand { color: var(--ink); letter-spacing: -.05em; font-size: 1.45rem; }
 .brand span, .hero h1 span { color: var(--rose); }
+.nav-account-card { display: flex; align-items: center; gap: .55rem; min-width: 135px; padding: .3rem .65rem; border: 1px solid #f0dce1; border-radius: 14px; background: #fff8f9; }
+.nav-account-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; color: #fff; background: var(--rose); font-size: .85rem; font-weight: 800; }
+.nav-account-avatar-staff { color: #405064; background: #e4eaf0; }
+.nav-account-copy { display: grid; min-width: 0; line-height: 1.2; }
+.nav-account-name { max-width: 125px; overflow: hidden; color: var(--ink); font-size: .78rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.nav-account-role { color: var(--rose-dark); font-size: .68rem; font-weight: 700; }
+.nav-account-role-staff { color: #58697c; }
+.app-toast-stack { position: fixed; z-index: 1080; top: 5.5rem; right: 1.25rem; display: grid; gap: .65rem; width: min(25rem, calc(100vw - 2rem)); }
+.app-toast { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; border: 1px solid transparent; border-radius: 14px; box-shadow: 0 12px 35px #332a2d24; animation: toast-appear .2s ease-out; transition: opacity .25s ease, transform .25s ease; }
+.app-toast-success { color: #155b38; background: #e8f6ee; border-color: #b8e3c8; }
+.app-toast-error { color: #842029; background: #fff0f1; border-color: #f1c2c6; }
+.app-toast-hiding { opacity: 0; transform: translateX(1rem); }
+.app-toast-close { flex: 0 0 auto; border: 0; padding: 0; color: inherit; background: transparent; font-size: 1.35rem; line-height: 1; }
+@keyframes toast-appear { from { opacity: 0; transform: translateY(-.4rem); } to { opacity: 1; transform: translateY(0); } }
 .hero { background: linear-gradient(120deg, #fff8f7 0%, #fff 58%, #fdf0f3 100%); }
 .min-vh-hero { min-height: 570px; }
 .eyebrow { color: var(--rose); font-weight: 700; font-size: .76rem; letter-spacing: .16em; }
@@ -44,6 +58,7 @@ body { color: var(--ink); font-family: Inter, "Segoe UI", sans-serif; }
 .product-facts { border-top: 1px solid #f1e5e8; padding-top: 1.5rem; line-height: 1.7; }.product-facts dt { color: var(--muted); font-weight: 600; }.description-text { white-space: pre-line; }
 .form-container { max-width: 850px; }.form-card { padding: clamp(1.25rem, 4vw, 2.25rem); }
 .form-label { font-weight: 600; }.form-control { border-color: #e7dadd; min-height: 46px; }.form-control:focus { border-color: #d28a9b; box-shadow: 0 0 0 .2rem #b9577220; }
+.inventory-quantity-input { width: 105px; min-height: 36px; }
 .form-select { min-height: 46px; border-color: #e7dadd; }.form-select:focus { border-color: #d28a9b; box-shadow: 0 0 0 .2rem #b9577220; }
 .filter-panel { padding: 1.25rem; }.filter-heading { color: var(--rose-dark); letter-spacing: .12em; font-weight: 700; margin: .2rem 0 1rem; }
 .required-mark, .field-error { color: #b4233d; }.field-error { font-size: .875rem; margin-top: .35rem; }
