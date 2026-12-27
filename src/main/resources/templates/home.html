@@ -19,6 +19,9 @@
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
                 <li class="nav-item"><a class="nav-link active" href="#gioi-thieu">Giới thiệu</a></li>
                 <li class="nav-item"><a class="nav-link" href="#nen-tang">Nền tảng</a></li>
+                <li class="nav-item" sec:authorize="hasAnyRole('MANAGER','STAFF')"><a class="nav-link" th:href="@{/staff/products}">Sản phẩm</a></li>
+                <li class="nav-item" sec:authorize="hasRole('MANAGER')"><a class="nav-link" th:href="@{/manager/brands}">Thương hiệu</a></li>
+                <li class="nav-item" sec:authorize="hasRole('MANAGER')"><a class="nav-link" th:href="@{/manager/employees}">Nhân viên</a></li>
                 <li class="nav-item" sec:authorize="isAnonymous()"><a class="btn btn-rose px-4" th:href="@{/login}">Đăng nhập</a></li>
                 <li class="nav-item d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
                     <span class="small text-secondary" sec:authentication="name"></span>

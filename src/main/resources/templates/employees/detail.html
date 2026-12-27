@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chi tiết nhân viên | CosmeticStore</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body class="page-bg">
+<nav class="navbar bg-white border-bottom"><div class="container py-2"><a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a><a class="btn btn-light btn-sm" th:href="@{/manager/employees}">Danh sách nhân viên</a></div></nav>
+<main class="container py-5">
+    <a class="text-decoration-none text-secondary" th:href="@{/manager/employees}">← Trở về danh sách nhân viên</a>
+    <div th:if="${successMessage}" class="alert alert-success mt-3" role="status" th:text="${successMessage}"></div>
+    <div class="form-card mt-4">
+        <p class="eyebrow mb-2">TÀI KHOẢN NHÂN VIÊN</p>
+        <h1 class="h2 mb-4" th:text="${employee.username}"></h1>
+        <dl class="row">
+            <dt class="col-sm-3">Họ và tên</dt><dd class="col-sm-9" th:text="${fullName} ?: '—'"></dd>
+            <dt class="col-sm-3">Email</dt><dd class="col-sm-9" th:text="${employee.email} ?: '—'"></dd>
+            <dt class="col-sm-3">Vai trò</dt><dd class="col-sm-9" th:text="${roleLabel}"></dd>
+            <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9" th:text="${employee.enabled} ? 'Đang hoạt động' : 'Bị khóa'"></dd>
+        </dl>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a class="btn btn-rose" th:href="@{/manager/employees/{id}/edit(id=${employee.id})}">Chỉnh sửa</a>
+            <a class="btn btn-light" th:href="@{/manager/employees/{id}/reset-password(id=${employee.id})}">Đặt lại mật khẩu</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>
