@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý nhân viên | CosmeticStore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="page-bg">
+<nav class="navbar bg-white border-bottom">
+    <div class="container py-2">
+        <a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a>
+        <div class="d-flex align-items-center gap-2">
+            <a class="btn btn-light btn-sm" th:href="@{/staff/products}">Sản phẩm</a>
+            <a class="btn btn-light btn-sm" th:href="@{/manager/brands}">Thương hiệu</a>
+            <span sec:authentication="name" class="small text-secondary"></span>
+            <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit">Đăng xuất</button></form>
+        </div>
+    </div>
+</nav>
+<main class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div><p class="eyebrow mb-2">QUẢN TRỊ NHÂN SỰ</p><h1 class="h2 mb-1">Quản lý nhân viên</h1><p class="text-secondary mb-0">Tài khoản Salespoint dùng chung cho đăng nhập và phân quyền.</p></div>
+        <a class="btn btn-rose px-4" th:href="@{/manager/employees/create}">Thêm nhân viên</a>
+    </div>
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+    <form class="search-panel filter-panel mb-4" method="get" th:action="@{/manager/employees}">
+        <div class="row g-3">
+            <div class="col-md-5"><label for="q" class="form-label">Tìm username hoặc họ tên</label><input id="q" name="q" class="form-control" th:value="${query}" placeholder="Nhập từ khóa"></div>
+            <div class="col-md-3"><label for="role" class="form-label">Vai trò</label><select id="role" name="role" class="form-select"><option value="">Tất cả vai trò</option><option value="MANAGER" th:selected="${selectedRole == 'MANAGER'}">Manager</option><option value="STAFF" th:selected="${selectedRole == 'STAFF'}">Staff</option></select></div>
+            <div class="col-md-2"><label for="status" class="form-label">Trạng thái</label><select id="status" name="status" class="form-select"><option value="">Tất cả trạng thái</option><option value="active" th:selected="${selectedStatus == 'active'}">Đang hoạt động</option><option value="locked" th:selected="${selectedStatus == 'locked'}">Bị khóa</option></select></div>
+            <div class="col-md-2 d-flex align-items-end gap-2"><button class="btn btn-rose flex-fill" type="submit">Lọc</button><a class="btn btn-light" th:href="@{/manager/employees}">Xóa</a></div>
+        </div>
+    </form>
+
+    <div class="table-responsive bg-white rounded-4 shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>STT</th><th>Username</th><th>Họ và tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+            <tr th:each="employee, iter : ${employees.content}">
+                <td th:text="${employees.number * employees.size + iter.index + 1}"></td>
+                <td class="fw-semibold" th:text="${employee.username}"></td>
+                <td th:text="${employee.fullName} ?: '—'"></td>
+                <td th:text="${employee.email} ?: '—'"></td>
+                <td><span class="badge rounded-pill" th:classappend="${employee.role == 'MANAGER'} ? ' text-bg-primary' : ' text-bg-secondary'" th:text="${employee.role}"></span></td>
+                <td><span class="badge rounded-pill" th:classappend="${employee.enabled} ? ' text-bg-success' : ' text-bg-danger'" th:text="${employee.enabled} ? 'Đang hoạt động' : 'Bị khóa'"></span></td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-light" th:href="@{/manager/employees/{id}(id=${employee.id})}">Xem</a>
+                    <a class="btn btn-sm btn-light" th:href="@{/manager/employees/{id}/edit(id=${employee.id})}">Sửa</a>
+                    <a class="btn btn-sm btn-light" th:href="@{/manager/employees/{id}/reset-password(id=${employee.id})}">Đặt lại mật khẩu</a>
+                    <form th:if="${employee.role == 'STAFF'}" class="d-inline" th:action="@{/manager/employees/{id}/toggle-status(id=${employee.id})}" method="post" th:onsubmit="${employee.enabled} ? 'return confirm(\'Khóa tài khoản này?\')' : 'return true'">
+                        <button class="btn btn-sm" th:classappend="${employee.enabled} ? ' btn-outline-danger' : ' btn-outline-success'" type="submit" th:text="${employee.enabled} ? 'Khóa' : 'Mở khóa'"></button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${employees.empty}"><td colspan="7" class="text-center text-secondary py-5">Không tìm thấy nhân viên phù hợp.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav th:if="${employees.totalPages > 1}" class="mt-4" aria-label="Phân trang nhân viên">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${employees.first} ? ' disabled'"><a class="page-link" th:href="@{/manager/employees(q=${query},role=${selectedRole},status=${selectedStatus},page=${employees.number - 1})}">Trước</a></li>
+            <li class="page-item" th:each="pageNumber : ${#numbers.sequence(0, employees.totalPages - 1)}" th:classappend="${pageNumber == employees.number} ? ' active'"><a class="page-link" th:href="@{/manager/employees(q=${query},role=${selectedRole},status=${selectedStatus},page=${pageNumber})}" th:text="${pageNumber + 1}"></a></li>
+            <li class="page-item" th:classappend="${employees.last} ? ' disabled'"><a class="page-link" th:href="@{/manager/employees(q=${query},role=${selectedRole},status=${selectedStatus},page=${employees.number + 1})}">Sau</a></li>
+        </ul>
+    </nav>
+</main>
+</body>
+</html>

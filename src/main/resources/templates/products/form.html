@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title th:text="${editing} ? 'Chỉnh sửa sản phẩm | CosmeticStore' : 'Thêm sản phẩm | CosmeticStore'"></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body class="page-bg">
+<nav class="navbar bg-white border-bottom"><div class="container py-2"><a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a><div class="d-flex align-items-center gap-3"><span sec:authentication="name" class="small text-secondary"></span><form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary btn-sm">Đăng xuất</button></form></div></div></nav>
+<main class="container py-5 form-container">
+    <a class="text-decoration-none text-secondary" th:href="@{/staff/products}">← Trở về danh sách</a>
+    <div class="mt-4 mb-4"><p class="eyebrow mb-2">QUẢN LÝ DANH MỤC</p><h1 class="h2" th:text="${editing} ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'"></h1></div>
+    <form class="form-card" th:object="${form}" th:action="${editing} ? @{/manager/products/{code}(code=${currentCode})} : @{/manager/products}" method="post">
+        <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}" role="alert">Vui lòng kiểm tra các trường được đánh dấu và thử lại.</div>
+        <div class="row g-3">
+            <div class="col-md-6"><label for="productCode" class="form-label">Mã sản phẩm <span class="required-mark">*</span></label><input id="productCode" class="form-control" th:field="*{productCode}" maxlength="64"><div class="field-error" th:if="${#fields.hasErrors('productCode')}" th:errors="*{productCode}"></div></div>
+            <div class="col-md-6"><label for="name" class="form-label">Tên sản phẩm <span class="required-mark">*</span></label><input id="name" class="form-control" th:field="*{name}" maxlength="150"><div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div></div>
+            <div class="col-md-6"><label for="brand" class="form-label">Thương hiệu <span class="required-mark">*</span></label><select id="brand" class="form-select" th:field="*{brand}"><option value="">Chọn thương hiệu đang hoạt động</option><option th:each="option : ${brands}" th:value="${option.code}" th:text="${option.name}"></option></select><div class="field-error" th:if="${#fields.hasErrors('brand')}" th:errors="*{brand}"></div><div class="form-text text-danger" th:if="${#lists.isEmpty(brands)}">Chưa có thương hiệu hoạt động. Hãy tạo hoặc kích hoạt thương hiệu trước.</div></div>
+            <div class="col-md-6"><label for="category" class="form-label">Danh mục mỹ phẩm <span class="required-mark">*</span></label><input id="category" class="form-control" th:field="*{category}" maxlength="100" placeholder="Chăm sóc da"><div class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></div></div>
+            <div class="col-md-6"><label for="price" class="form-label">Giá bán (VND) <span class="required-mark">*</span></label><input id="price" class="form-control" type="number" min="0.01" step="0.01" th:field="*{price}"><div class="field-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></div></div>
+            <div class="col-md-6"><label for="volume" class="form-label">Dung tích / khối lượng</label><input id="volume" class="form-control" th:field="*{volume}" maxlength="32" placeholder="Ví dụ: 50ml, 200g"><div class="field-error" th:if="${#fields.hasErrors('volume')}" th:errors="*{volume}"></div></div>
+            <div class="col-12"><label for="description" class="form-label">Mô tả</label><textarea id="description" class="form-control" rows="4" th:field="*{description}" maxlength="2000"></textarea><div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div></div>
+            <div class="col-12"><label for="imagePath" class="form-label">URL ảnh</label><input id="imagePath" class="form-control" th:field="*{imagePath}" placeholder="https://images.pexels.com/photos/..."><div class="form-text">Dán URL HTTPS của ảnh được phép sử dụng.</div><div class="field-error" th:if="${#fields.hasErrors('imagePath')}" th:errors="*{imagePath}"></div><img class="form-image-preview mt-3" th:src="${form.imagePath}" th:alt="|Xem trước ${form.name}|" onerror="this.onerror=null;this.src='/images/products/placeholder.svg'"></div>
+        </div>
+        <div class="d-flex gap-2 mt-4"><button class="btn btn-rose px-4" type="submit" th:text="${editing} ? 'Lưu thay đổi' : 'Tạo sản phẩm'"></button><a class="btn btn-light px-4" th:href="@{/staff/products}">Hủy</a></div>
+    </form>
+</main></body></html>

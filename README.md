@@ -8,7 +8,7 @@ Nền tảng ứng dụng quản lý bán hàng cho cửa hàng mỹ phẩm, dù
 - Maven: 3.9.5
 - Spring Boot: 4.1.1
 - Salespoint Framework: 11.0.0
-- Database: H2 trong profile `dev`; PostgreSQL trong profile `postgres`
+- Cơ sở dữ liệu: H2 trong profile `dev`; PostgreSQL trong profile `postgres`
 
 Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 4.1.1. Annotation `@EnableSalespoint` bật cấu hình lõi của Salespoint. Dự án dùng Catalog, Inventory, Orders và User Accounts do Salespoint cung cấp, không định nghĩa lại các module này.
 
@@ -21,22 +21,22 @@ Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 
 ## Chạy trong VS Code
 
 1. Cài Extension Pack for Java và Extension Pack for Spring Boot.
-2. Mở thư mục `CosmeticStore` trong VS Code và chọn JDK 25 làm Java runtime.
-3. Chạy `mvn spring-boot:run` trong terminal tích hợp. Mặc định project dùng profile `dev` và H2 trong bộ nhớ.
+2. Mở thư mục `CosmeticStore` trong VS Code và chọn JDK 25 làm môi trường chạy Java.
+3. Chạy `mvn spring-boot:run` trong terminal tích hợp. Mặc định dự án dùng profile `dev` và H2 trong bộ nhớ.
 4. Mở <http://localhost:8080>.
 
 ## Đăng nhập phát triển
 
-Tài khoản mẫu được tạo qua `UserAccountManagement` và chỉ được seed khi profile `dev` hoạt động:
+Tài khoản mẫu được tạo qua `UserAccountManagement` và chỉ được khởi tạo khi profile `dev` hoạt động:
 
 | Vai trò | Tên đăng nhập | Mật khẩu mặc định dev |
 |---|---|---|
 | MANAGER | `manager` | `ManagerDev123!` |
 | STAFF | `staff` | `StaffDev123!` |
 
-Salespoint mã hóa mật khẩu khi lưu. Có thể override bằng `MANAGER_SAMPLE_USERNAME`, `MANAGER_SAMPLE_PASSWORD`, `STAFF_SAMPLE_USERNAME` và `STAFF_SAMPLE_PASSWORD`. Không dùng profile `dev` hoặc các mật khẩu mẫu này khi triển khai.
+Salespoint mã hóa mật khẩu khi lưu. Có thể ghi đè bằng `MANAGER_SAMPLE_USERNAME`, `MANAGER_SAMPLE_PASSWORD`, `STAFF_SAMPLE_USERNAME` và `STAFF_SAMPLE_PASSWORD`. Không dùng profile `dev` hoặc các mật khẩu mẫu này khi triển khai.
 
-Security kiểm tra quyền ở server: `/manager/**` yêu cầu `MANAGER`; `/staff/**` cho `MANAGER` và `STAFF`. Hãy đặt các màn hình quản trị và thao tác nhân viên tương lai dưới đúng prefix này. Trang `/login` dùng form login Spring Security; đăng xuất là POST `/logout` với CSRF token.
+Spring Security kiểm tra quyền ở máy chủ: `/manager/**` yêu cầu `MANAGER`; `/staff/**` cho `MANAGER` và `STAFF`. Hãy đặt các màn hình quản trị và thao tác nhân viên tương lai dưới đúng tiền tố này. Trang `/login` dùng biểu mẫu đăng nhập của Spring Security; đăng xuất gửi POST tới `/logout` kèm mã thông báo CSRF.
 
 Các lệnh Maven tương đương:
 
@@ -60,18 +60,54 @@ mvn spring-boot:run
 
 Không đưa mật khẩu thật vào Git. `spring.jpa.hibernate.ddl-auto=update` được cấu hình để Hibernate cập nhật schema khi phát triển; cần rà soát chiến lược migration trước khi triển khai thật. Salespoint tự quản lý entity và repository thuộc các module của framework.
 
-## Dependency chính
+## Thư viện chính
 
 - `de.tudresden.inf.st:salespoint-framework:11.0.0`
-- Spring Boot Web MVC, Thymeleaf và Data JPA starters
+- Spring Boot Web MVC, Thymeleaf và các starter Data JPA
 - PostgreSQL JDBC driver và H2 (runtime)
 - Spring Boot Starter WebMVC Test (test)
 
-Salespoint Maven repository được khai báo trong `pom.xml` qua HTTPS tại `https://www.st.inf.tu-dresden.de/SalesPoint/repository` (cùng repository chính thức, dùng giao thức bảo mật để Maven tải dependency được).
+## Quản lý sản phẩm
+
+Đăng nhập bằng Manager hoặc Staff rồi mở `/staff/products` để xem, tìm theo mã/tên và xem chi tiết sản phẩm. Manager có thể thêm, chỉnh sửa và ngừng kinh doanh tại các URL `/manager/products/**`; Staff chỉ có quyền đọc. Quyền được kiểm tra ở Spring Security phía server.
+
+Sản phẩm mỹ phẩm là entity `CosmeticProduct` mở rộng `org.salespointframework.catalog.Product`; `CosmeticProductCatalog` mở rộng `Catalog<CosmeticProduct>` của Salespoint. Tên, giá, mã định danh và danh mục kế thừa/tận dụng Product; entity bổ sung mã nghiệp vụ, thương hiệu, dung tích, mô tả và trạng thái kinh doanh. Ngừng kinh doanh chỉ đổi trạng thái, không xóa dữ liệu. Giá được lưu bằng `Money` theo VND. Các trường form được kiểm tra tại server.
+
+Các luồng quản lý sản phẩm được kiểm tra bằng MockMvc trong `mvn test`, gồm tạo, mã trùng, dữ liệu không hợp lệ, tìm kiếm, sửa, ngừng kinh doanh và phân quyền hai vai trò.
+
+Giai đoạn này đã có quản lý thương hiệu; tồn kho/lô hàng, FEFO, giỏ hàng và đơn hàng sẽ được triển khai ở các bước tiếp theo.
+
+Kho Maven của Salespoint được khai báo trong `pom.xml` qua HTTPS tại `https://www.st.inf.tu-dresden.de/SalesPoint/repository` (đây là kho chính thức, dùng giao thức bảo mật để Maven tải thư viện).
 
 ## Tài liệu
 
-- [Salespoint Reference](https://st.inf.tu-dresden.de/SalesPoint/salespoint-reference.html)
-- [Salespoint official website](https://st.inf.tu-dresden.de/SalesPoint/index.html)
-- [Salespoint GitHub](https://github.com/st-tu-dresden/salespoint)
-- [Salespoint changelog](https://st.inf.tu-dresden.de/SalesPoint/changelog.html)
+- [Tài liệu tham khảo Salespoint](https://st.inf.tu-dresden.de/SalesPoint/salespoint-reference.html)
+- [Trang chính thức của Salespoint](https://st.inf.tu-dresden.de/SalesPoint/index.html)
+- [Mã nguồn Salespoint trên GitHub](https://github.com/st-tu-dresden/salespoint)
+- [Nhật ký thay đổi của Salespoint](https://st.inf.tu-dresden.de/SalesPoint/changelog.html)
+
+## Dữ liệu sản phẩm mẫu
+
+Profile `dev` nạp 100 sản phẩm tham chiếu từ `src/main/resources/data/cosmetic-products.csv` qua `DevelopmentProductInitializer` và Catalog của Salespoint. Mỗi dòng lưu thông tin sản phẩm, giá tham chiếu bằng VND, đường dẫn trang Guardian và ngày tra cứu. Mã sản phẩm đã tồn tại sẽ bị bỏ qua để việc khởi tạo lặp lại không tạo bản ghi trùng.
+
+Chạy `mvn spring-boot:run` với profile `dev` mặc định, đăng nhập bằng `manager` hoặc `staff`, sau đó mở <http://localhost:8080/staff/products>. Tìm kiếm theo tên sản phẩm hoặc mã `MP001`–`MP100`.
+
+Các bài test kiểm tra 100 mã mẫu duy nhất, các trường bắt buộc, giá dương, trạng thái ban đầu `ACTIVE`, khởi tạo lặp lại, tìm kiếm, quản lý sản phẩm và quyền truy cập của Manager/Staff.
+
+## Hình ảnh sản phẩm
+
+`CosmeticProduct.imagePath` lưu đường dẫn HTTPS của ảnh Pexels cho từng sản phẩm mẫu. Trình duyệt tải ảnh từ Pexels; `/images/products/placeholder.svg` là ảnh thay thế cục bộ khi không tải được ảnh. `image_sources.csv` lưu trang ảnh, đường dẫn ảnh và trang giấy phép. Các ảnh chỉ mang tính minh họa và không đại diện cho bao bì thật của sản phẩm được liệt kê. Hãy xem [giấy phép Pexels](https://www.pexels.com/license/) trước khi sử dụng lại.
+
+## Bảng điều khiển H2 (chỉ dùng trong môi trường dev)
+
+Với profile `dev` mặc định, chạy `mvn spring-boot:run`, sau đó mở <http://localhost:8080/h2-console>. Sử dụng JDBC URL `jdbc:h2:mem:cosmeticstore`, người dùng `sa` và để trống mật khẩu. H2 Console được cấu hình trong `application.properties`; profile PostgreSQL sẽ tắt nó.
+
+## Quản lý thương hiệu
+
+Manager có thể quản lý thương hiệu tại `/manager/brands`. Mã thương hiệu và tên đã chuẩn hóa theo chữ hoa/thường hoặc khoảng trắng phải là duy nhất. Việc ngừng hoạt động sử dụng trạng thái mềm: sản phẩm hiện có vẫn giữ liên kết và tên thương hiệu hiển thị, trong khi sản phẩm mới hoặc đang chỉnh sửa chỉ có thể chọn thương hiệu đang hoạt động. `CosmeticProduct` giữ cột thương hiệu dạng văn bản cũ để chuyển đổi an toàn các dòng dữ liệu hiện có trong H2/PostgreSQL. `BrandDataInitializer` có tính lặp lại, tạo lại hoặc tái sử dụng Brand và cập nhật `brand_id` cho từng sản phẩm mà không thay đổi các trường khác. `CosmeticProduct.brandEntity` là quan hệ nhiều-một được quản lý; `getBrand()` cung cấp tên thương hiệu hiển thị cho các view Thymeleaf hiện có.
+
+## Quản lý nhân viên
+
+Manager có thể truy cập `/manager/employees` để xem, tìm kiếm, lọc, tạo, chỉnh sửa, khóa/mở khóa và đặt lại mật khẩu cho tài khoản nhân viên. Chức năng sử dụng trực tiếp Salespoint `UserAccount` và `UserAccountManagement`; không tạo entity tài khoản hoặc cơ chế xác thực thay thế.
+
+Họ và tên, email, role và trạng thái sử dụng các thuộc tính được Salespoint `UserAccount` hỗ trợ. Mật khẩu mới được Salespoint mã hóa bằng `PasswordEncoder` hiện có. `/manager/employees/**` chỉ được truy cập bởi role `MANAGER`; tài khoản Staff bị khóa không thể đăng nhập hoặc tiếp tục truy cập các khu vực bảo vệ.

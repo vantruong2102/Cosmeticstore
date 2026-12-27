@@ -17,11 +17,15 @@ public class WebSecurityConfiguration {
                 // Salespoint đăng ký UserDetailsService và BCryptPasswordEncoder cho UserAccount.
                 .userDetailsService(userDetailsService)
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/", "/home", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/login").permitAll()
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .requestMatchers("/staff/**").hasAnyRole("MANAGER", "STAFF")
                         .anyRequest().authenticated())
+                // H2 Console chỉ bật trong profile dev; console cần POST không CSRF và iframe cùng nguồn.
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
+                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .formLogin(form -> form
                         .loginPage("/login")
                         .defaultSuccessUrl("/home", true)
