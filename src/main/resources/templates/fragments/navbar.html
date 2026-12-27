@@ -1,0 +1,35 @@
+<th:block th:fragment="main(activePage)">
+<nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top" aria-label="Điều hướng chính">
+    <div class="container py-2">
+        <a class="navbar-brand fw-bold brand" th:href="@{/}">cosmetic<span>store</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"
+                aria-controls="mainMenu" aria-expanded="false" aria-label="Mở menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainMenu">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                <li class="nav-item"><a class="nav-link" th:href="@{/}" th:classappend="${activePage == 'home'} ? ' active fw-bold' : ''" th:attr="aria-current=${activePage == 'home'} ? 'page' : null">Trang chủ</a></li>
+                <li class="nav-item" sec:authorize="hasAnyRole('MANAGER','STAFF')"><a class="nav-link" th:href="@{/staff/products}" th:classappend="${activePage == 'products'} ? ' active fw-bold' : ''" th:attr="aria-current=${activePage == 'products'} ? 'page' : null">Sản phẩm</a></li>
+                <li class="nav-item" sec:authorize="hasAnyRole('MANAGER','STAFF')"><a class="nav-link" th:href="@{/staff/inventory}" th:classappend="${activePage == 'inventory'} ? ' active fw-bold' : ''" th:attr="aria-current=${activePage == 'inventory'} ? 'page' : null">Tồn kho</a></li>
+                <li class="nav-item" sec:authorize="hasRole('MANAGER')"><a class="nav-link" th:href="@{/manager/brands}" th:classappend="${activePage == 'brands'} ? ' active fw-bold' : ''" th:attr="aria-current=${activePage == 'brands'} ? 'page' : null">Thương hiệu</a></li>
+                <li class="nav-item" sec:authorize="hasRole('MANAGER')"><a class="nav-link" th:href="@{/manager/employees}" th:classappend="${activePage == 'employees'} ? ' active fw-bold' : ''" th:attr="aria-current=${activePage == 'employees'} ? 'page' : null">Nhân viên</a></li>
+                <li class="nav-item" sec:authorize="isAnonymous()"><a class="nav-link" th:href="@{/login}" th:classappend="${activePage == 'login'} ? ' active fw-bold' : ''" th:attr="aria-current=${activePage == 'login'} ? 'page' : null">Đăng nhập</a></li>
+                <li class="nav-item d-flex align-items-center gap-2 py-1" sec:authorize="isAuthenticated()">
+                    <div class="nav-account-card">
+                        <span class="nav-account-avatar" sec:authorize="hasRole('MANAGER')">M</span>
+                        <span class="nav-account-avatar nav-account-avatar-staff" sec:authorize="hasRole('STAFF')">S</span>
+                        <div class="nav-account-copy">
+                            <span class="nav-account-name" sec:authentication="name"></span>
+                            <span class="nav-account-role" sec:authorize="hasRole('MANAGER')">Quản lý</span>
+                            <span class="nav-account-role nav-account-role-staff" sec:authorize="hasRole('STAFF')">Nhân viên</span>
+                        </div>
+                    </div>
+                    <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit">Đăng xuất</button></form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/toasts.js}" defer></script>
+</th:block>

@@ -10,7 +10,7 @@ Nền tảng ứng dụng quản lý bán hàng cho cửa hàng mỹ phẩm, dù
 - Salespoint Framework: 11.0.0
 - Cơ sở dữ liệu: H2 trong profile `dev`; PostgreSQL trong profile `postgres`
 
-Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 4.1.1. Annotation `@EnableSalespoint` bật cấu hình lõi của Salespoint. Dự án dùng Catalog, Inventory, Orders và User Accounts do Salespoint cung cấp, không định nghĩa lại các module này.
+Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 4.1.1. Annotation `@EnableSalespoint` bật cấu hình lõi của Salespoint. Dự án dùng Catalog và User Accounts do Salespoint cung cấp. Tồn kho mỹ phẩm được mở rộng theo lô có hạn sử dụng bằng entity `InventoryBatch`; giỏ hàng và đơn hàng sẽ được nối vào nghiệp vụ này ở bước tiếp theo.
 
 ## Yêu cầu
 
@@ -22,7 +22,7 @@ Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 
 
 1. Cài Extension Pack for Java và Extension Pack for Spring Boot.
 2. Mở thư mục `CosmeticStore` trong VS Code và chọn JDK 25 làm môi trường chạy Java.
-3. Chạy `mvn spring-boot:run` trong terminal tích hợp. Mặc định dự án dùng profile `dev` và H2 trong bộ nhớ.
+3. Chạy `mvn spring-boot:run` trong terminal tích hợp. Mặc định dự án dùng profile `dev` và H2 lưu tại `data/cosmeticstore`, dữ liệu còn sau khi khởi động lại.
 4. Mở <http://localhost:8080>.
 
 ## Đăng nhập phát triển
@@ -75,7 +75,7 @@ Sản phẩm mỹ phẩm là entity `CosmeticProduct` mở rộng `org.salespoin
 
 Các luồng quản lý sản phẩm được kiểm tra bằng MockMvc trong `mvn test`, gồm tạo, mã trùng, dữ liệu không hợp lệ, tìm kiếm, sửa, ngừng kinh doanh và phân quyền hai vai trò.
 
-Giai đoạn này đã có quản lý thương hiệu; tồn kho/lô hàng, FEFO, giỏ hàng và đơn hàng sẽ được triển khai ở các bước tiếp theo.
+Giai đoạn này đã có quản lý sản phẩm, thương hiệu, nhân viên và tồn kho theo lô. Giỏ hàng, thanh toán và đơn hàng sẽ được triển khai ở các bước tiếp theo.
 
 Kho Maven của Salespoint được khai báo trong `pom.xml` qua HTTPS tại `https://www.st.inf.tu-dresden.de/SalesPoint/repository` (đây là kho chính thức, dùng giao thức bảo mật để Maven tải thư viện).
 
@@ -100,7 +100,7 @@ Các bài test kiểm tra 100 mã mẫu duy nhất, các trường bắt buộc,
 
 ## Bảng điều khiển H2 (chỉ dùng trong môi trường dev)
 
-Với profile `dev` mặc định, chạy `mvn spring-boot:run`, sau đó mở <http://localhost:8080/h2-console>. Sử dụng JDBC URL `jdbc:h2:mem:cosmeticstore`, người dùng `sa` và để trống mật khẩu. H2 Console được cấu hình trong `application.properties`; profile PostgreSQL sẽ tắt nó.
+Với profile `dev` mặc định, chạy `mvn spring-boot:run`, sau đó mở <http://localhost:8080/h2-console>. Sử dụng JDBC URL `jdbc:h2:file:./data/cosmeticstore`, người dùng `sa` và để trống mật khẩu. H2 Console được cấu hình trong `application.properties`; profile PostgreSQL sẽ tắt nó. Dữ liệu database được giữ trong thư mục `data` ở thư mục gốc project và đã được Git bỏ qua.
 
 ## Quản lý thương hiệu
 
@@ -111,3 +111,11 @@ Manager có thể quản lý thương hiệu tại `/manager/brands`. Mã thươ
 Manager có thể truy cập `/manager/employees` để xem, tìm kiếm, lọc, tạo, chỉnh sửa, khóa/mở khóa và đặt lại mật khẩu cho tài khoản nhân viên. Chức năng sử dụng trực tiếp Salespoint `UserAccount` và `UserAccountManagement`; không tạo entity tài khoản hoặc cơ chế xác thực thay thế.
 
 Họ và tên, email, role và trạng thái sử dụng các thuộc tính được Salespoint `UserAccount` hỗ trợ. Mật khẩu mới được Salespoint mã hóa bằng `PasswordEncoder` hiện có. `/manager/employees/**` chỉ được truy cập bởi role `MANAGER`; tài khoản Staff bị khóa không thể đăng nhập hoặc tiếp tục truy cập các khu vực bảo vệ.
+
+## Quản lý tồn kho và lô hàng
+
+Manager và Staff có thể xem tồn kho tại `/staff/inventory`. Manager có thể nhập lô hàng và điều chỉnh số lượng tồn; thao tác ghi dữ liệu nằm dưới `/manager/inventory/**` và được bảo vệ bởi Spring Security. Mỗi `InventoryBatch` lưu mã lô, sản phẩm, ngày nhập, hạn sử dụng, số lượng đã nhập và số lượng còn lại. Mã lô là duy nhất. Không cho nhập số lượng không dương, ngày nhập ở tương lai hoặc hàng đã hết hạn.
+
+Danh sách cảnh báo hiển thị lô còn hàng có hạn sử dụng từ hôm nay đến hết ngưỡng cấu hình. Mặc định ngưỡng là 30 ngày và có thể thay bằng biến môi trường `INVENTORY_EXPIRY_WARNING_DAYS`. Hàng hết hạn được giữ lại để kiểm kê nhưng không được chọn khi xuất theo FEFO.
+
+`InventoryService.deductByFefo(productCode, quantity)` cung cấp thao tác xuất kho theo hạn sử dụng sớm nhất, khóa các lô liên quan trong giao dịch và chỉ cập nhật khi tổng lượng hàng đủ. Luồng bán hàng cần gọi thao tác này sau khi xác nhận đơn để trừ tồn kho; hiện giỏ hàng và đơn hàng chưa được triển khai.
