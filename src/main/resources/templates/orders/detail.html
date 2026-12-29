@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chi tiết đơn hàng | CosmeticStore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="page-bg">
+<nav th:replace="~{fragments/navbar :: main('orders')}"></nav>
+<main class="container py-5 detail-container">
+    <a class="text-decoration-none text-secondary" th:href="@{/staff/orders}">← Lịch sử đơn hàng</a>
+    <div th:if="${successMessage}" class="alert alert-success mt-4" role="status">
+        <span th:text="${successMessage}"></span>
+        <strong th:if="${change != null}" th:text="|Tiền thối: ${#numbers.formatDecimal(change, 1, 'POINT', 0, 'COMMA')} ₫|"></strong>
+    </div>
+    <section class="detail-card mt-4">
+        <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start mb-4">
+            <div><p class="eyebrow mb-2">ĐƠN HÀNG</p><h1 class="h3 mb-1" th:text="${order.summary.shortId()}"></h1><p class="small text-secondary mb-0" th:text="${order.summary.id}"></p></div>
+            <span class="badge rounded-pill text-bg-success fs-6" th:text="${order.summary.status}"></span>
+        </div>
+        <p class="mb-4">Người bán: <strong th:text="${order.summary.seller}"></strong> · <span th:text="${#temporals.format(order.summary.createdAt, 'dd/MM/yyyy HH:mm')}"></span> · Tiền mặt (mô phỏng)</p>
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-end">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+            <tbody><tr th:each="line : ${order.lines}">
+                <td><div class="fw-semibold" th:text="${line.productName}"></div><div class="small text-secondary" th:text="${line.productCode}"></div>
+                    <div class="small text-secondary" th:each="batch : ${line.batches}" th:text="|Lô ${batch.batchCode}: ${batch.quantity} (HSD ${#temporals.format(batch.expiresAt, 'dd/MM/yyyy')})|"></div></td>
+                <td class="text-end text-nowrap" th:text="${line.unitPrice == null ? '—' : #numbers.formatDecimal(line.unitPrice, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></td>
+                <td class="text-end" th:text="${line.quantity}"></td>
+                <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(line.total, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></td>
+            </tr></tbody>
+        </table></div>
+        <div class="d-flex justify-content-between align-items-center"><span class="fw-semibold">Tổng tiền</span><span class="product-price" th:text="${#numbers.formatDecimal(order.summary.total, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></span></div>
+    </section>
+</main>
+</body>
+</html>

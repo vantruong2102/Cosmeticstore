@@ -10,7 +10,7 @@ Nền tảng ứng dụng quản lý bán hàng cho cửa hàng mỹ phẩm, dù
 - Salespoint Framework: 11.0.0
 - Cơ sở dữ liệu: H2 trong profile `dev`; PostgreSQL trong profile `postgres`
 
-Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 4.1.1. Annotation `@EnableSalespoint` bật cấu hình lõi của Salespoint. Dự án dùng Catalog và User Accounts do Salespoint cung cấp. Tồn kho mỹ phẩm được mở rộng theo lô có hạn sử dụng bằng entity `InventoryBatch`; giỏ hàng và đơn hàng sẽ được nối vào nghiệp vụ này ở bước tiếp theo.
+Salespoint 11.0.0 yêu cầu Java 25 và được xây dựng với Spring Boot 4.1.1. Annotation `@EnableSalespoint` bật cấu hình lõi của Salespoint. Dự án dùng Catalog và User Accounts do Salespoint cung cấp. Tồn kho mỹ phẩm được mở rộng theo lô có hạn sử dụng bằng entity `InventoryBatch`; luồng bán hàng gọi nghiệp vụ này khi xác nhận đơn.
 
 ## Yêu cầu
 
@@ -75,8 +75,6 @@ Sản phẩm mỹ phẩm là entity `CosmeticProduct` mở rộng `org.salespoin
 
 Các luồng quản lý sản phẩm được kiểm tra bằng MockMvc trong `mvn test`, gồm tạo, mã trùng, dữ liệu không hợp lệ, tìm kiếm, sửa, ngừng kinh doanh và phân quyền hai vai trò.
 
-Giai đoạn này đã có quản lý sản phẩm, thương hiệu, nhân viên và tồn kho theo lô. Giỏ hàng, thanh toán và đơn hàng sẽ được triển khai ở các bước tiếp theo.
-
 Kho Maven của Salespoint được khai báo trong `pom.xml` qua HTTPS tại `https://www.st.inf.tu-dresden.de/SalesPoint/repository` (đây là kho chính thức, dùng giao thức bảo mật để Maven tải thư viện).
 
 ## Tài liệu
@@ -114,8 +112,18 @@ Họ và tên, email, role và trạng thái sử dụng các thuộc tính đư
 
 ## Quản lý tồn kho và lô hàng
 
-Manager và Staff có thể xem tồn kho tại `/staff/inventory`. Manager có thể nhập lô hàng và điều chỉnh số lượng tồn; thao tác ghi dữ liệu nằm dưới `/manager/inventory/**` và được bảo vệ bởi Spring Security. Mỗi `InventoryBatch` lưu mã lô, sản phẩm, ngày nhập, hạn sử dụng, số lượng đã nhập và số lượng còn lại. Mã lô là duy nhất. Không cho nhập số lượng không dương, ngày nhập ở tương lai hoặc hàng đã hết hạn.
+Manager và Staff có thể xem tồn kho tại `/staff/inventory`. Manager có thể nhập lô hàng và điều chỉnh số lượng tồn; thao tác ghi dữ liệu nằm dưới `/manager/inventory/**` và được bảo vệ bởi Spring Security. Mỗi `InventoryBatch` lưu mã lô, sản phẩm, ngày nhập, hạn sử dụng và số lượng đã nhập; số lượng còn lại nằm trong `MultiInventoryItem` của Salespoint, truy cập qua `MultiInventory`. Salespoint không tự trừ `MultiInventoryItem` khi hoàn tất đơn, nên `InventoryService` chọn lô theo FEFO. Mã lô là duy nhất. Không cho nhập số lượng không dương, ngày nhập ở tương lai hoặc hàng đã hết hạn.
 
 Danh sách cảnh báo hiển thị lô còn hàng có hạn sử dụng từ hôm nay đến hết ngưỡng cấu hình. Mặc định ngưỡng là 30 ngày và có thể thay bằng biến môi trường `INVENTORY_EXPIRY_WARNING_DAYS`. Hàng hết hạn được giữ lại để kiểm kê nhưng không được chọn khi xuất theo FEFO.
 
-`InventoryService.deductByFefo(productCode, quantity)` cung cấp thao tác xuất kho theo hạn sử dụng sớm nhất, khóa các lô liên quan trong giao dịch và chỉ cập nhật khi tổng lượng hàng đủ. Luồng bán hàng cần gọi thao tác này sau khi xác nhận đơn để trừ tồn kho; hiện giỏ hàng và đơn hàng chưa được triển khai.
+`InventoryService.deductByFefo(productCode, quantity)` cung cấp thao tác xuất kho theo hạn sử dụng sớm nhất, khóa các lô liên quan trong giao dịch và chỉ cập nhật khi tổng lượng hàng đủ. `SaleService` gọi thao tác này khi xác nhận bán hàng.
+
+## Bán hàng và lịch sử đơn hàng
+
+Manager và Staff bán hàng tại `/staff/cart`: tìm sản phẩm, thêm vào giỏ, sửa số lượng, nhập tiền khách đưa và xác nhận. Giỏ hàng dùng `Cart` của Salespoint và nằm trong session. `SaleService.checkout` kiểm tra lại giá, trạng thái và tồn kho, trừ kho theo FEFO rồi lưu đơn qua `OrderManagement` trong một transaction; bất kỳ bước nào lỗi thì toàn bộ được hoàn tác. Trạng thái đơn chuyển từ `OPEN` sang `PAID` rồi `COMPLETED`.
+
+Lịch sử nằm tại `/staff/orders`. Manager xem mọi đơn, Staff chỉ xem đơn của mình. `SaleAllocation` lưu mã sản phẩm, đơn giá lúc bán và số lượng lấy từ từng lô.
+
+Profile `dev` tạo sẵn lô mẫu: `MP002` có hai lô (một lô gần hết hạn), `MP003` có một lô đã hết hạn, `MP004` chỉ còn một sản phẩm, `MP001` chưa có hàng.
+
+Nếu máy còn database của phiên bản cũ (cột `available_quantity`), hãy tắt ứng dụng và xóa các file `cosmeticstore.*.db` trong thư mục `data/` trước khi chạy lại; với PostgreSQL thì tạo lại database. `ddl-auto=update` không tự xóa cột cũ nên việc nhập lô sẽ báo lỗi. Dữ liệu đã nhập tay sẽ mất, dữ liệu mẫu được tạo lại.
