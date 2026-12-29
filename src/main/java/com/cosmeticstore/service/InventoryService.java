@@ -1,29 +1,40 @@
 package com.cosmeticstore.service;
 
+import com.cosmeticstore.dto.BatchAllocation;
 import com.cosmeticstore.dto.InventoryReceiptForm;
 import com.cosmeticstore.model.CosmeticProduct;
 import com.cosmeticstore.model.InventoryBatch;
 import com.cosmeticstore.repository.CosmeticProductCatalog;
 import com.cosmeticstore.repository.InventoryBatchRepository;
+import org.salespointframework.inventory.MultiInventory;
+import org.salespointframework.inventory.MultiInventoryItem;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Quản lý tồn kho theo lô. Số lượng nằm trong {@link MultiInventory} của Salespoint; Salespoint không tự trừ loại kho
+ * này khi hoàn tất đơn vì không biết trừ dòng nào, nên lớp này chọn lô theo FEFO.
+ */
 @Service
 public class InventoryService {
     private final InventoryBatchRepository batches;
+    private final MultiInventory<MultiInventoryItem> stockItems;
     private final CosmeticProductCatalog products;
     private final int expiryWarningDays;
 
-    public InventoryService(InventoryBatchRepository batches, CosmeticProductCatalog products,
+    public InventoryService(InventoryBatchRepository batches, MultiInventory<MultiInventoryItem> stockItems,
+                            CosmeticProductCatalog products,
                             @Value("${cosmeticstore.inventory.expiry-warning-days:30}") int expiryWarningDays) {
         this.batches = batches;
+        this.stockItems = stockItems;
         this.products = products;
         if (expiryWarningDays < 0) throw new IllegalArgumentException("Số ngày cảnh báo hạn dùng không được âm.");
         this.expiryWarningDays = expiryWarningDays;
@@ -73,7 +84,14 @@ public class InventoryService {
         if (form.getQuantity() == null || form.getQuantity() <= 0) {
             throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
         }
-        return batches.save(new InventoryBatch(batchCode, product, form.getReceivedAt(), form.getExpiresAt(), form.getQuantity()));
+        return register(new InventoryBatch(batchCode, product, form.getReceivedAt(), form.getExpiresAt(), form.getQuantity()));
+    }
+
+    /** Lưu lô mới cùng dòng tồn kho Salespoint tương ứng; dòng tồn phải có trước vì lô tham chiếu tới nó. */
+    @Transactional
+    public InventoryBatch register(InventoryBatch batch) {
+        stockItems.save(batch.getStock());
+        return batches.save(batch);
     }
 
     @Transactional
@@ -85,30 +103,48 @@ public class InventoryService {
             throw new IllegalArgumentException("Không thể tăng tồn kho của lô đã hết hạn.");
         }
         batch.setAvailableQuantity(quantity);
-        return batches.save(batch);
+        stockItems.save(batch.getStock());
+        return batch;
     }
 
-    /** Xuất hàng theo FEFO; kiểm tra đủ tồn trước khi cập nhật để không xuất dở dang. */
+    /** Số lượng còn bán được của từng sản phẩm; không tính các lô đã hết hạn. */
+    @Transactional(readOnly = true)
+    public Map<String, Integer> sellableStockByProductCode() {
+        Map<String, Integer> stock = new LinkedHashMap<>();
+        for (InventoryBatch batch : batches.findAll()) {
+            if (!batch.isExpired()) {
+                stock.merge(batch.getProduct().getProductCode(), batch.getAvailableQuantity(), Integer::sum);
+            }
+        }
+        return stock;
+    }
+
+    /**
+     * Xuất hàng theo FEFO; kiểm tra đủ tồn trước khi cập nhật để không xuất dở dang.
+     *
+     * @return số lượng đã lấy từ từng lô, theo thứ tự hạn sử dụng tăng dần
+     */
     @Transactional
-    public List<InventoryBatch> deductByFefo(String productCode, int quantity) {
+    public List<BatchAllocation> deductByFefo(String productCode, int quantity) {
         if (quantity <= 0) throw new IllegalArgumentException("Số lượng xuất phải lớn hơn 0.");
         CosmeticProduct product = products.findByProductCode(normalizeProductCode(productCode))
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm."));
-        List<InventoryBatch> available = batches.findAvailableForFefo(product).stream()
-                .filter(batch -> !batch.getExpiresAt().isBefore(LocalDate.now())).toList();
+        List<InventoryBatch> available = batches.findForFefoUpdate(product).stream()
+                .filter(batch -> !batch.isExpired() && batch.getAvailableQuantity() > 0).toList();
         int total = available.stream().mapToInt(InventoryBatch::getAvailableQuantity).sum();
         if (total < quantity) throw new IllegalArgumentException("Tồn kho không đủ để xuất số lượng yêu cầu.");
 
+        List<BatchAllocation> allocations = new ArrayList<>();
         int remaining = quantity;
         for (InventoryBatch batch : available) {
-            int used = Math.min(batch.getAvailableQuantity(), remaining);
-            if (used > 0) {
-                batch.deduct(used);
-                remaining -= used;
-            }
             if (remaining == 0) break;
+            int used = Math.min(batch.getAvailableQuantity(), remaining);
+            batch.deduct(used);
+            stockItems.save(batch.getStock());
+            allocations.add(new BatchAllocation(batch.getBatchCode(), batch.getExpiresAt(), used));
+            remaining -= used;
         }
-        return batches.saveAll(available.stream().filter(batch -> batch.getAvailableQuantity() >= 0).toList());
+        return allocations;
     }
 
     public int getExpiryWarningDays() { return expiryWarningDays; }
