@@ -1,5 +1,6 @@
 package com.cosmeticstore.model;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,13 +9,20 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import org.salespointframework.inventory.MultiInventoryItem;
 
 import java.time.LocalDate;
 import java.util.Objects;
 
-/** Một lô hàng nhập kho của một sản phẩm, được theo dõi riêng theo hạn sử dụng. */
+/**
+ * Một lô hàng nhập kho của một sản phẩm, được theo dõi riêng theo hạn sử dụng.
+ *
+ * <p>Số lượng còn lại do {@link MultiInventoryItem} của Salespoint quản lý. Lớp này chỉ bổ sung những gì
+ * framework không có: mã lô, ngày nhập và hạn sử dụng.</p>
+ */
 @Entity
 @Table(name = "inventory_batches", uniqueConstraints =
         @UniqueConstraint(name = "uk_inventory_batch_code", columnNames = "batch_code"))
@@ -40,8 +48,9 @@ public class InventoryBatch {
     @Column(name = "received_quantity", nullable = false)
     private int receivedQuantity;
 
-    @Column(name = "available_quantity", nullable = false)
-    private int availableQuantity;
+    @OneToOne(fetch = FetchType.EAGER, optional = false, cascade = CascadeType.REMOVE)
+    @JoinColumn(name = "stock_item_id", nullable = false, unique = true)
+    private MultiInventoryItem stock;
 
     protected InventoryBatch() { }
 
@@ -56,19 +65,22 @@ public class InventoryBatch {
         }
         if (quantity <= 0) throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
         this.receivedQuantity = quantity;
-        this.availableQuantity = quantity;
+        this.stock = new MultiInventoryItem(product, product.createQuantity((long) quantity));
     }
 
+    /** Điều chỉnh số lượng còn lại về đúng giá trị kiểm kê. */
     public void setAvailableQuantity(int quantity) {
         if (quantity < 0) throw new IllegalArgumentException("Số lượng tồn không được âm.");
-        this.availableQuantity = quantity;
+        int difference = quantity - getAvailableQuantity();
+        if (difference > 0) stock.increaseQuantity(product.createQuantity((long) difference));
+        if (difference < 0) stock.decreaseQuantity(product.createQuantity((long) -difference));
     }
 
     public void deduct(int quantity) {
-        if (quantity <= 0 || quantity > availableQuantity) {
+        if (quantity <= 0 || quantity > getAvailableQuantity()) {
             throw new IllegalArgumentException("Số lượng xuất không hợp lệ.");
         }
-        availableQuantity -= quantity;
+        stock.decreaseQuantity(product.createQuantity((long) quantity));
     }
 
     public Long getId() { return id; }
@@ -77,7 +89,8 @@ public class InventoryBatch {
     public LocalDate getReceivedAt() { return receivedAt; }
     public LocalDate getExpiresAt() { return expiresAt; }
     public int getReceivedQuantity() { return receivedQuantity; }
-    public int getAvailableQuantity() { return availableQuantity; }
+    public int getAvailableQuantity() { return stock.getQuantity().getAmount().intValueExact(); }
+    public MultiInventoryItem getStock() { return stock; }
     public boolean isExpired() { return expiresAt.isBefore(LocalDate.now()); }
 
     private static String requireText(String value, String message) {
