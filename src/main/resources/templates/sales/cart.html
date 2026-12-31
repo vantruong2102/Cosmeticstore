@@ -5,66 +5,87 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bán hàng | CosmeticStore</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="page-bg">
 <nav th:replace="~{fragments/navbar :: main('cart')}"></nav>
-<main class="container py-5">
-    <div class="mb-4"><p class="eyebrow mb-2">QUẦY BÁN HÀNG</p><h1 class="h2 mb-1">Bán hàng</h1><p class="text-secondary mb-0">Tìm sản phẩm, thêm vào giỏ rồi xác nhận thanh toán.</p></div>
-    <div class="app-toast-stack" aria-live="polite" aria-atomic="true">
-        <div th:if="${successMessage}" class="app-toast app-toast-success" role="status"><span th:text="${successMessage}"></span><button type="button" class="app-toast-close" aria-label="Đóng thông báo">×</button></div>
-        <div th:if="${errorMessage}" class="app-toast app-toast-error" role="alert"><span th:text="${errorMessage}"></span><button type="button" class="app-toast-close" aria-label="Đóng thông báo">×</button></div>
-    </div>
-    <div class="row g-4">
-        <section class="col-lg-6">
-            <form class="search-panel mb-3 d-flex gap-2" method="get" th:action="@{/staff/cart}">
-                <input class="form-control" name="q" th:value="${query}" placeholder="Tên hoặc mã sản phẩm" aria-label="Tên hoặc mã sản phẩm" autocomplete="off">
-                <button class="btn btn-rose px-4" type="submit">Tìm</button>
-            </form>
-            <div class="table-responsive product-table-wrap"><table class="table align-middle mb-0">
-                <thead><tr><th>Sản phẩm</th><th class="text-end">Còn bán</th><th></th></tr></thead>
-                <tbody>
-                <tr th:each="row : ${products}">
-                    <td><div class="fw-semibold" th:text="${row.product.name}"></div><div class="small text-secondary" th:text="|${row.product.productCode} · ${#numbers.formatDecimal(row.product.price.number, 1, 'POINT', 0, 'COMMA')} ₫|"></div></td>
-                    <td class="text-end fw-semibold" th:text="${row.stock}"></td>
-                    <td class="text-end">
-                        <form th:if="${row.stock > 0}" th:action="@{/staff/cart/add}" method="post" class="d-flex justify-content-end gap-2">
-                            <input type="hidden" name="productCode" th:value="${row.product.productCode}"><input type="hidden" name="q" th:value="${query}">
-                            <input class="form-control form-control-sm inventory-quantity-input" type="number" name="quantity" value="1" min="1" step="1" th:max="${row.stock}" aria-label="Số lượng" required>
-                            <button class="btn btn-sm btn-rose px-3" type="submit">Thêm</button>
-                        </form>
-                        <span th:unless="${row.stock > 0}" class="badge rounded-pill text-bg-secondary">Hết hàng</span>
-                    </td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(products)}"><td colspan="3" class="text-center text-secondary py-5">Không tìm thấy sản phẩm đang kinh doanh.</td></tr>
-                </tbody>
-            </table></div>
-            <p class="small text-secondary mt-2">Hiển thị tối đa 20 sản phẩm. Số còn bán không tính lô đã hết hạn.</p>
-        </section>
+<div class="app-toast-stack" aria-live="polite" aria-atomic="true">
+    <div th:if="${successMessage}" class="app-toast app-toast-success" role="status"><span th:text="${successMessage}"></span><button type="button" class="app-toast-close" aria-label="Đóng thông báo">×</button></div>
+    <div th:if="${errorMessage}" class="app-toast app-toast-error" role="alert"><span th:text="${errorMessage}"></span><button type="button" class="app-toast-close" aria-label="Đóng thông báo">×</button></div>
+</div>
+<main class="pos">
+    <section aria-labelledby="pos-title">
+        <h1 id="pos-title" class="h3 mb-3">Bán hàng</h1>
+        <form class="pos-search" method="get" th:action="@{/staff/cart}" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="hidden" name="category" th:value="${selectedCategory}">
+            <input class="form-control" type="search" name="q" th:value="${query}" placeholder="Tìm theo tên hoặc mã sản phẩm" aria-label="Tên hoặc mã sản phẩm" autocomplete="off">
+        </form>
+        <nav class="chip-row" aria-label="Lọc theo danh mục">
+            <a class="chip" th:classappend="${#strings.isEmpty(selectedCategory)} ? ' chip-active' : ''" th:href="@{/staff/cart(q=${query})}">Tất cả</a>
+            <a class="chip" th:each="option : ${categories}" th:classappend="${option == selectedCategory} ? ' chip-active' : ''" th:href="@{/staff/cart(q=${query},category=${option})}" th:text="${option}"></a>
+        </nav>
 
-        <section class="col-lg-6">
-            <h2 class="h5 mb-3">Giỏ hàng</h2>
-            <div class="table-responsive product-table-wrap"><table class="table align-middle mb-0">
-                <thead><tr><th>Sản phẩm</th><th>Số lượng</th><th class="text-end">Thành tiền</th><th></th></tr></thead>
-                <tbody>
-                <tr th:each="item : ${cart}">
-                    <td><div class="fw-semibold" th:text="${item.productName}"></div><div class="small text-secondary" th:text="|${#numbers.formatDecimal(item.product.price.number, 1, 'POINT', 0, 'COMMA')} ₫|"></div></td>
-                    <td><form th:action="@{/staff/cart/update}" method="post" class="d-flex gap-2"><input type="hidden" name="itemId" th:value="${item.id}"><input class="form-control form-control-sm inventory-quantity-input" type="number" name="quantity" min="1" step="1" th:value="${item.quantity.amount.intValue()}" aria-label="Số lượng" required><button class="btn btn-sm btn-light" type="submit">Lưu</button></form></td>
-                    <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(item.price.number, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></td>
-                    <td class="text-end"><form th:action="@{/staff/cart/remove}" method="post"><input type="hidden" name="itemId" th:value="${item.id}"><button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button></form></td>
-                </tr>
-                <tr th:if="${cart.isEmpty()}"><td colspan="4" class="text-center text-secondary py-5">Giỏ hàng đang trống.</td></tr>
-                </tbody>
-            </table></div>
-            <form th:unless="${cart.isEmpty()}" class="form-card mt-3" th:action="@{/staff/cart/checkout}" method="post">
-                <div class="d-flex justify-content-between align-items-center mb-3"><span class="fw-semibold">Tổng tiền</span><span class="product-price" th:text="${#numbers.formatDecimal(cart.price.number, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></span></div>
-                <label class="form-label" for="cashReceived">Tiền khách đưa (₫)</label>
-                <input id="cashReceived" class="form-control mb-3" type="number" name="cashReceived" min="0" step="1" required>
-                <button class="btn btn-rose w-100" type="submit">Xác nhận bán hàng</button>
-                <p class="small text-secondary mt-2 mb-0">Thanh toán tiền mặt mô phỏng.</p>
-            </form>
-        </section>
-    </div>
+        <div class="pos-grid" th:unless="${#lists.isEmpty(products)}">
+            <article class="pos-card" th:each="row : ${products}" th:classappend="${row.stock == 0} ? ' pos-card-out' : ''">
+                <img class="pos-card-image" loading="lazy" th:src="${row.product.imagePath}" alt="" onerror="this.onerror=null;this.src='/images/products/placeholder.svg'">
+                <div class="pos-card-body">
+                    <div class="pos-card-meta" th:text="|${row.product.productCode} · ${row.product.brand}|"></div>
+                    <h2 class="pos-card-name" th:text="${row.product.name}" th:title="${row.product.name}"></h2>
+                    <div class="pos-card-foot">
+                        <div>
+                            <div class="pos-price" th:text="|${#numbers.formatDecimal(row.product.price.number, 1, 'POINT', 0, 'COMMA')} ₫|"></div>
+                            <div class="pos-stock" th:classappend="${row.stock > 0 and row.stock <= 5} ? ' pos-stock-low' : ''" th:text="${row.stock == 0} ? 'Hết hàng' : |Còn ${row.stock}|"></div>
+                        </div>
+                        <form th:if="${row.stock > 0}" th:action="@{/staff/cart/add}" method="post" data-keep-scroll>
+                            <input type="hidden" name="productCode" th:value="${row.product.productCode}">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="q" th:value="${query}">
+                            <input type="hidden" name="category" th:value="${selectedCategory}">
+                            <button class="btn btn-rose pos-add" type="submit" th:attr="aria-label=|Thêm ${row.product.name} vào giỏ|"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        </div>
+        <p class="pos-empty" th:if="${#lists.isEmpty(products)}">Không tìm thấy sản phẩm đang kinh doanh. Thử từ khóa hoặc danh mục khác.</p>
+        <p class="small text-secondary mt-3" th:unless="${#lists.isEmpty(products)}">Hiển thị tối đa 24 sản phẩm, còn hàng xếp trước. Số còn lại không tính lô đã hết hạn. Ảnh chỉ mang tính minh họa.</p>
+    </section>
+
+    <aside class="cart-panel" aria-labelledby="cart-title">
+        <div class="cart-head"><h2 id="cart-title" class="h5 mb-0">Giỏ hàng</h2><span class="small text-secondary" th:unless="${cart.isEmpty()}" th:text="|${cart.size()} mặt hàng|"></span></div>
+        <div class="pos-empty" th:if="${cart.isEmpty()}">Chưa có sản phẩm.<br>Bấm dấu cộng trên sản phẩm để thêm vào giỏ.</div>
+        <ul class="cart-lines" th:unless="${cart.isEmpty()}">
+            <li class="cart-line" th:each="item : ${cart}" th:with="quantity=${item.quantity.amount.intValue()}">
+                <img th:src="${item.product.imagePath}" alt="" onerror="this.onerror=null;this.src='/images/products/placeholder.svg'">
+                <div>
+                    <div class="cart-line-top"><span th:text="${item.productName}"></span>
+                        <form th:action="@{/staff/cart/remove}" method="post" data-keep-scroll><input type="hidden" name="itemId" th:value="${item.id}"><button class="cart-remove" type="submit" th:attr="aria-label=|Bỏ ${item.productName} khỏi giỏ|"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+                    </div>
+                    <div class="cart-line-bottom">
+                        <div class="stepper">
+                            <form th:action="@{/staff/cart/update}" method="post" data-keep-scroll><input type="hidden" name="itemId" th:value="${item.id}"><input type="hidden" name="quantity" th:value="${quantity - 1}"><button class="step-button" type="submit" aria-label="Giảm một" th:disabled="${quantity <= 1}">−</button></form>
+                            <form th:action="@{/staff/cart/update}" method="post" data-keep-scroll><input type="hidden" name="itemId" th:value="${item.id}"><input class="step-input" type="number" name="quantity" min="1" step="1" th:value="${quantity}" aria-label="Số lượng" data-submit-on-change required></form>
+                            <form th:action="@{/staff/cart/update}" method="post" data-keep-scroll><input type="hidden" name="itemId" th:value="${item.id}"><input type="hidden" name="quantity" th:value="${quantity + 1}"><button class="step-button" type="submit" aria-label="Tăng một">+</button></form>
+                        </div>
+                        <span class="pos-price" th:text="|${#numbers.formatDecimal(item.price.number, 1, 'POINT', 0, 'COMMA')} ₫|"></span>
+                    </div>
+                </div>
+            </li>
+        </ul>
+        <form class="cart-foot" th:unless="${cart.isEmpty()}" th:action="@{/staff/cart/checkout}" method="post" id="checkout" th:attr="data-total=${#numbers.formatDecimal(cart.price.number, 1, 'NONE', 0, 'POINT')}">
+            <div class="cart-total"><span>Tổng tiền</span><strong th:text="|${#numbers.formatDecimal(cart.price.number, 1, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+            <label class="form-label small" for="cashReceived">Tiền khách đưa (₫)</label>
+            <input id="cashReceived" class="form-control" type="number" name="cashReceived" min="0" step="1" inputmode="numeric" required>
+            <div class="cash-options" id="cashOptions"></div>
+            <div class="cash-change" id="cashChange" role="status"></div>
+            <button class="btn btn-rose btn-lg w-100" type="submit">Xác nhận bán hàng</button>
+            <p class="small text-secondary text-center mt-2 mb-0">Thanh toán tiền mặt mô phỏng</p>
+        </form>
+    </aside>
 </main>
+<script th:src="@{/js/cart.js}" defer></script>
 </body>
 </html>

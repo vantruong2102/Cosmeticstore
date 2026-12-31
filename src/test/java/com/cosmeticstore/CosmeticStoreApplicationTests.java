@@ -116,9 +116,20 @@ MockHttpSession manager = loginAs("manager", "ManagerDev123!");
         MockHttpSession session = loginAs("manager", "ManagerDev123!");
         mockMvc.perform(get("/staff/products").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("MP001")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("MP100")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("https://images.pexels.com/photos/")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("https://images.pexels.com/photos/")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Trang 1/")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Trang sau")));
+        mockMvc.perform(get("/staff/products").param("page", "1").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Trang 2/")));
+        mockMvc.perform(get("/staff/products").param("page", "9999").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Trang trước")));
+        for (String code : new String[] {"MP001", "MP100"}) {
+            mockMvc.perform(get("/staff/products").param("q", code).session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("/staff/products/" + code)));
+        }
     }
 
     @Test
@@ -241,7 +252,7 @@ MockHttpSession manager = loginAs("manager", "ManagerDev123!");
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Không tìm thấy sản phẩm phù hợp với điều kiện tìm kiếm.")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Tìm thấy 0 sản phẩm")));
 
-        mockMvc.perform(get("/staff/products").session(manager))
+        mockMvc.perform(get("/staff/products").param("q", "Filter").session(manager))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("FilterOne Serum")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("FilterTwo Toner")))

@@ -3,6 +3,7 @@ package com.cosmeticstore.controller;
 import com.cosmeticstore.exception.ProductNotFoundException;
 import com.cosmeticstore.exception.SaleException;
 import com.cosmeticstore.service.CartService;
+import com.cosmeticstore.service.CosmeticProductService;
 import com.cosmeticstore.service.SaleService;
 import org.salespointframework.order.Cart;
 import org.salespointframework.useraccount.UserAccount;
@@ -32,10 +33,12 @@ public class CartController {
 
     private final CartService cartService;
     private final SaleService saleService;
+    private final CosmeticProductService productService;
 
-    public CartController(CartService cartService, SaleService saleService) {
+    public CartController(CartService cartService, SaleService saleService, CosmeticProductService productService) {
         this.cartService = cartService;
         this.saleService = saleService;
+        this.productService = productService;
     }
 
     /** Tạo giỏ trống khi session chưa có giỏ. */
@@ -45,21 +48,25 @@ public class CartController {
     }
 
     @GetMapping
-    public String show(@RequestParam(required = false) String q, Model model) {
-        model.addAttribute("query", q == null ? "" : q);
-        model.addAttribute("products", cartService.findSellable(q));
+    public String show(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "") String category,
+                       Model model) {
+        model.addAttribute("query", q);
+        model.addAttribute("selectedCategory", category);
+        model.addAttribute("categories", productService.availableCategories());
+        model.addAttribute("products", cartService.findSellable(q, category));
         return "sales/cart";
     }
 
     @PostMapping("/add")
     public String add(@ModelAttribute(name = "cart", binding = false) Cart cart, @RequestParam String productCode,
                       @RequestParam int quantity, @RequestParam(defaultValue = "") String q,
-                      RedirectAttributes redirect) {
+                      @RequestParam(defaultValue = "") String category, RedirectAttributes redirect) {
         synchronized (cart) {
             cartService.add(cart, productCode, quantity);
         }
         redirect.addFlashAttribute("successMessage", "Đã thêm sản phẩm vào giỏ hàng.");
         if (!q.isBlank()) redirect.addAttribute("q", q);
+        if (!category.isBlank()) redirect.addAttribute("category", category);
         return CART_PAGE;
     }
 

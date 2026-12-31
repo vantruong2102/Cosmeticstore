@@ -127,3 +127,7 @@ Lịch sử nằm tại `/staff/orders`. Manager xem mọi đơn, Staff chỉ xe
 Profile `dev` tạo sẵn lô mẫu: `MP002` có hai lô (một lô gần hết hạn), `MP003` có một lô đã hết hạn, `MP004` chỉ còn một sản phẩm, `MP001` chưa có hàng.
 
 Nếu máy còn database của phiên bản cũ (cột `available_quantity`), hãy tắt ứng dụng và xóa các file `cosmeticstore.*.db` trong thư mục `data/` trước khi chạy lại; với PostgreSQL thì tạo lại database. `ddl-auto=update` không tự xóa cột cũ nên việc nhập lô sẽ báo lỗi. Dữ liệu đã nhập tay sẽ mất, dữ liệu mẫu được tạo lại.
+
+## Lịch sử kho
+
+Mỗi lần nhập lô hoặc điều chỉnh tồn được lưu vào `StockMovement`: số cũ, số mới, lý do, người thực hiện và thời gian. Điều chỉnh tồn bắt buộc có lý do. Manager tra cứu tại `/manager/inventory/history` theo mã lô hoặc mã sản phẩm. Lượng xuất bán theo lô nằm trong chi tiết đơn hàng. Danh sách sản phẩm được phân trang, mỗi trang 20 sản phẩm.

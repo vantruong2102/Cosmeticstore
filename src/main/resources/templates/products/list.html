@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sản phẩm | CosmeticStore</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="page-bg">
@@ -68,6 +70,11 @@
             </tbody>
         </table>
     </div>
+    <nav th:if="${page.totalPages > 1}" class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="Phân trang">
+        <a th:if="${page.hasPrevious()}" class="btn btn-sm btn-outline-secondary" th:href="@{/staff/products(q=${query},category=${selectedCategory},brand=${selectedBrand},page=${page.number - 1})}">Trang trước</a>
+        <span class="small text-secondary" th:text="|Trang ${page.number + 1}/${page.totalPages}|"></span>
+        <a th:if="${page.hasNext()}" class="btn btn-sm btn-outline-secondary" th:href="@{/staff/products(q=${query},category=${selectedCategory},brand=${selectedBrand},page=${page.number + 1})}">Trang sau</a>
+    </nav>
 </main>
 </body>
 </html>

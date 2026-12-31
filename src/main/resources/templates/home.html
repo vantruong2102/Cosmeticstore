@@ -5,20 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CosmeticStore | Quản lý cửa hàng mỹ phẩm</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body class="page-bg">
 <nav th:replace="~{fragments/navbar :: main('home')}"></nav>
 
-<main>
+<main sec:authorize="isAnonymous()">
     <section class="hero" id="gioi-thieu">
         <div class="container py-5">
             <div class="row align-items-center min-vh-hero g-5">
                 <div class="col-lg-7">
                     <p class="eyebrow mb-3">CHĂM SÓC CỬA HÀNG CỦA BẠN</p>
                     <h1 class="display-3 fw-semibold mb-4">Quản lý tinh gọn,<br><span>kinh doanh rạng rỡ.</span></h1>
-                    <p class="lead text-secondary mb-4 hero-copy">CosmeticStore là nền tảng ứng dụng quản lý bán hàng dành cho cửa hàng mỹ phẩm, được xây dựng với Java, Spring Boot và Salespoint Framework.</p>
-                    <a class="btn btn-rose btn-lg px-4" href="#nen-tang">Tìm hiểu nền tảng <span aria-hidden="true">→</span></a>
+                    <p class="lead text-secondary mb-4 hero-copy">Bán hàng tại quầy, theo dõi tồn kho theo từng lô và hạn sử dụng, tra cứu đơn hàng trong một ứng dụng.</p>
+                    <a class="btn btn-rose btn-lg px-4" th:href="@{/login}">Đăng nhập</a>
                 </div>
                 <div class="col-lg-5">
                     <div class="hero-card">
@@ -35,18 +37,25 @@
         </div>
     </section>
 
-    <section class="py-5" id="nen-tang">
-        <div class="container py-lg-4">
-            <div class="text-center mx-auto section-heading">
-                <p class="eyebrow">NỀN TẢNG DỰ ÁN</p>
-                <h2 class="fw-semibold">Sẵn sàng cho những bước phát triển tiếp theo</h2>
-                <p class="text-secondary">Project nền tảng cho đồ án Phát triển phần mềm hướng đối tượng.</p>
-            </div>
-            <div class="row g-4 mt-3">
-                <div class="col-md-4"><article class="info-card h-100"><div class="icon-badge">01</div><h3>Quản lý bán hàng</h3><p class="text-secondary mb-0">Tích hợp Salespoint Framework làm nền tảng cho các nghiệp vụ bán hàng trong những giai đoạn tiếp theo.</p></article></div>
-                <div class="col-md-4"><article class="info-card h-100"><div class="icon-badge">02</div><h3>Giao diện thân thiện</h3><p class="text-secondary mb-0">Spring MVC, Thymeleaf và Bootstrap tạo nên giao diện web sáng, rõ ràng và dễ sử dụng.</p></article></div>
-                <div class="col-md-4"><article class="info-card h-100"><div class="icon-badge">03</div><h3>Cấu hình linh hoạt</h3><p class="text-secondary mb-0">Dùng H2 cho môi trường phát triển và sẵn sàng kết nối PostgreSQL qua biến môi trường.</p></article></div>
-            </div>
+</main>
+
+<main class="container py-5" sec:authorize="isAuthenticated()">
+    <h1 class="h2 mb-1">Xin chào, <span sec:authentication="name"></span></h1>
+    <p class="text-secondary mb-4">Chọn công việc để bắt đầu.</p>
+    <div class="task-grid">
+        <a class="task-card task-card-main" th:href="@{/staff/cart}"><i class="bi bi-bag-plus" aria-hidden="true"></i><strong>Bán hàng</strong><span>Tạo giỏ và thanh toán</span></a>
+        <a class="task-card" th:href="@{/staff/orders}"><i class="bi bi-receipt" aria-hidden="true"></i><strong>Đơn hàng</strong><span>Tra cứu đơn đã bán</span></a>
+        <a class="task-card" th:href="@{/staff/inventory}"><i class="bi bi-box-seam" aria-hidden="true"></i><strong>Tồn kho</strong><span>Xem tồn theo lô, hạn dùng</span></a>
+        <a class="task-card" th:href="@{/staff/products}"><i class="bi bi-droplet" aria-hidden="true"></i><strong>Sản phẩm</strong><span>Tìm và xem thông tin</span></a>
+        <a class="task-card" sec:authorize="hasRole('MANAGER')" th:href="@{/manager/brands}"><i class="bi bi-tags" aria-hidden="true"></i><strong>Thương hiệu</strong><span>Thêm và cập nhật</span></a>
+        <a class="task-card" sec:authorize="hasRole('MANAGER')" th:href="@{/manager/employees}"><i class="bi bi-people" aria-hidden="true"></i><strong>Nhân viên</strong><span>Quản lý tài khoản</span></a>
+    </div>
+    <section class="detail-card mt-4 py-4">
+        <div class="d-flex justify-content-between align-items-baseline mb-3"><h2 class="h5 mb-0">Lô gần hết hạn</h2><a class="small" th:href="@{/staff/inventory}">Xem tồn kho</a></div>
+        <p class="text-secondary mb-0" th:if="${#lists.isEmpty(nearExpiryBatches)}">Không có lô nào gần hết hạn.</p>
+        <div class="expiry-row" th:each="batch, position : ${nearExpiryBatches}" th:if="${position.index < 5}">
+            <div><div class="fw-semibold" th:text="${batch.product.name}"></div><div class="small text-secondary" th:text="|Lô ${batch.batchCode} · còn ${batch.availableQuantity}|"></div></div>
+            <span class="pos-stock-low text-nowrap" th:text="|HSD ${#temporals.format(batch.expiresAt, 'dd/MM/yyyy')}|"></span>
         </div>
     </section>
 </main>

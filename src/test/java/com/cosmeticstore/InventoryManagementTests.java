@@ -1,6 +1,7 @@
 package com.cosmeticstore;
 
 import com.cosmeticstore.dto.InventoryReceiptForm;
+import com.cosmeticstore.model.StockMovementType;
 import com.cosmeticstore.repository.InventoryBatchRepository;
 import com.cosmeticstore.service.InventoryService;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -51,7 +54,7 @@ class InventoryManagementTests {
         assertTrue(inventoryService.nearExpiryBatches().stream().anyMatch(item -> item.getBatchCode().equals(code)));
 
         mockMvc.perform(post("/manager/inventory/adjust").with(csrf()).session(manager)
-                        .param("batchId", batch.getId().toString()).param("quantity", "7"))
+                        .param("batchId", batch.getId().toString()).param("quantity", "7").param("reason", "Kiểm kê"))
                 .andExpect(status().is3xxRedirection());
         assertEquals(7, batches.findById(batch.getId()).orElseThrow().getAvailableQuantity());
 
@@ -73,20 +76,43 @@ class InventoryManagementTests {
     }
 
     @Test
+    void stockHistoryRecordsReceiptAndAdjustmentForManagerOnly() throws Exception {
+        String code = uniqueBatchCode();
+        var batch = inventoryService.receive(receipt(code, 12, LocalDate.now().plusDays(50)), "manager");
+        inventoryService.setQuantity(batch.getId(), 9, " Hàng vỡ ", "manager");
+        assertThrows(IllegalArgumentException.class, () -> inventoryService.setQuantity(batch.getId(), 5, " ", "manager"));
+        assertThrows(IllegalArgumentException.class, () -> inventoryService.setQuantity(batch.getId(), 9, "Trùng", "manager"));
+
+        var history = inventoryService.findMovements(code, PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "id"))).getContent();
+        assertEquals(2, history.size());
+        assertEquals(StockMovementType.ADJUSTED, history.get(0).getType());
+        assertEquals(12, history.get(0).getQuantityBefore());
+        assertEquals(9, history.get(0).getQuantityAfter());
+        assertEquals("Hàng vỡ", history.get(0).getReason());
+        assertEquals("manager", history.get(0).getPerformedBy());
+        assertEquals(StockMovementType.RECEIVED, history.get(1).getType());
+
+        mockMvc.perform(get("/manager/inventory/history").param("q", code).session(loginAs("manager", "ManagerDev123!")))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Hàng vỡ")));
+        mockMvc.perform(get("/manager/inventory/history").session(loginAs("staff", "StaffDev123!")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void receiptRejectsInvalidQuantityAndExpiredStock() {
         InventoryReceiptForm invalidQuantity = receipt(uniqueBatchCode(), 0, LocalDate.now().plusDays(3));
-        assertThrows(IllegalArgumentException.class, () -> inventoryService.receive(invalidQuantity));
+        assertThrows(IllegalArgumentException.class, () -> inventoryService.receive(invalidQuantity, "manager"));
 
         InventoryReceiptForm expired = receipt(uniqueBatchCode(), 4, LocalDate.now().minusDays(1));
-        assertThrows(IllegalArgumentException.class, () -> inventoryService.receive(expired));
+        assertThrows(IllegalArgumentException.class, () -> inventoryService.receive(expired, "manager"));
     }
 
     @Test
     void fefoDeductsEarliestUnexpiredBatchFirstAndRejectsInsufficientStock() {
         String earlierCode = uniqueBatchCode();
         String laterCode = uniqueBatchCode();
-        var earlier = inventoryService.receive(receipt(earlierCode, 3, LocalDate.now().plusDays(20)));
-        var later = inventoryService.receive(receipt(laterCode, 6, LocalDate.now().plusDays(80)));
+        var earlier = inventoryService.receive(receipt(earlierCode, 3, LocalDate.now().plusDays(20)), "manager");
+        var later = inventoryService.receive(receipt(laterCode, 6, LocalDate.now().plusDays(80)), "manager");
 
         inventoryService.deductByFefo("MP001", 4);
 

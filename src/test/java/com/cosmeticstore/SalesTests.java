@@ -39,6 +39,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -145,7 +146,7 @@ class SalesTests {
         Cart cart = new Cart();
         cartService.add(cart, first, 2);
         cartService.add(cart, second, 5);
-        inventory.setQuantity(secondBatch.getId(), 1); // Tồn giảm sau khi đã thêm vào giỏ.
+        inventory.setQuantity(secondBatch.getId(), 1, "Kiểm kê", "manager"); // Tồn giảm sau khi đã thêm vào giỏ.
         assertSaleRejectedWithoutSideEffects(cart, ENOUGH_CASH);
         assertEquals(5, available(firstBatch));
         assertEquals(1, available(secondBatch));
@@ -182,7 +183,7 @@ class SalesTests {
     void expiredBatchIsNeverSold() {
         InventoryBatch expired = inventory.register(new InventoryBatch(batchCode(),
                 products.findByProductCode(first).orElseThrow(), LocalDate.now().minusDays(30),
-                LocalDate.now().minusDays(1), 10));
+                LocalDate.now().minusDays(1), 10), "manager");
         assertThrows(SaleException.class, () -> cartService.add(new Cart(), first, 1));
         assertThrows(IllegalArgumentException.class, () -> inventory.deductByFefo(first, 1));
         assertEquals(10, available(expired));
@@ -257,6 +258,23 @@ class SalesTests {
     }
 
     @Test
+    void homeShowsWorkspaceOnlyAfterLoginAndSalePageFiltersByCategory() throws Exception {
+        stock(first, 5, 10);
+        mockMvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Lô gần hết hạn"))));
+
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/login").with(csrf())
+                        .param("username", "staff").param("password", "StaffDev123!"))
+                .andReturn().getRequest().getSession(false);
+        mockMvc.perform(get("/").session(session)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lô gần hết hạn")));
+        mockMvc.perform(get("/staff/cart").param("q", first).param("category", "Kiểm thử").session(session))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(first)));
+        mockMvc.perform(get("/staff/cart").param("q", first).param("category", "Không tồn tại").session(session))
+                .andExpect(status().isOk()).andExpect(content().string(not(containsString("Sản phẩm " + first))));
+    }
+
+    @Test
     void salePagesRequireLogin() throws Exception {
         mockMvc.perform(get("/staff/cart")).andExpect(status().is3xxRedirection());
         mockMvc.perform(get("/staff/orders")).andExpect(status().is3xxRedirection());
@@ -297,7 +315,7 @@ class SalesTests {
         form.setReceivedAt(LocalDate.now());
         form.setExpiresAt(LocalDate.now().plusDays(daysUntilExpiry));
         form.setQuantity(quantity);
-        return inventory.receive(form);
+        return inventory.receive(form, "manager");
     }
 
     private int available(InventoryBatch batch) {
