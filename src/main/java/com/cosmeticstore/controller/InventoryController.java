@@ -4,6 +4,10 @@ import com.cosmeticstore.dto.InventoryReceiptForm;
 import com.cosmeticstore.service.CosmeticProductService;
 import com.cosmeticstore.service.InventoryService;
 import jakarta.validation.Valid;
+import org.salespointframework.useraccount.UserAccount;
+import org.salespointframework.useraccount.web.LoggedIn;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -17,6 +21,8 @@ import java.time.LocalDate;
 
 @Controller
 public class InventoryController {
+    private static final int HISTORY_PAGE_SIZE = 20;
+
     private final InventoryService inventoryService;
     private final CosmeticProductService productService;
 
@@ -40,13 +46,13 @@ public class InventoryController {
 
     @PostMapping("/manager/inventory/receive")
     public String receive(@Valid @ModelAttribute("receiptForm") InventoryReceiptForm form,
-                          BindingResult result, Model model, RedirectAttributes redirect) {
+                          BindingResult result, @LoggedIn UserAccount manager, Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
             populateInventory(model);
             return "inventory/list";
         }
         try {
-            var batch = inventoryService.receive(form);
+            var batch = inventoryService.receive(form, manager.getUsername());
             redirect.addFlashAttribute("successMessage", "Đã nhập " + batch.getAvailableQuantity()
                     + " sản phẩm vào lô " + batch.getBatchCode() + ".");
         } catch (IllegalArgumentException exception) {
@@ -58,14 +64,26 @@ public class InventoryController {
     }
 
     @PostMapping("/manager/inventory/adjust")
-    public String adjust(@RequestParam Long batchId, @RequestParam int quantity, RedirectAttributes redirect) {
+    public String adjust(@RequestParam Long batchId, @RequestParam int quantity,
+                         @RequestParam(defaultValue = "") String reason, @LoggedIn UserAccount manager,
+                         RedirectAttributes redirect) {
         try {
-            inventoryService.setQuantity(batchId, quantity);
+            inventoryService.setQuantity(batchId, quantity, reason, manager.getUsername());
             redirect.addFlashAttribute("successMessage", "Đã cập nhật số lượng tồn của lô hàng.");
         } catch (IllegalArgumentException exception) {
             redirect.addFlashAttribute("inventoryError", exception.getMessage());
         }
         return "redirect:/staff/inventory";
+    }
+
+    /** Lịch sử nhập và điều chỉnh kho, bản ghi mới nhất trước. */
+    @GetMapping("/manager/inventory/history")
+    public String history(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page,
+                          Model model) {
+        var pageable = PageRequest.of(Math.max(page, 0), HISTORY_PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
+        model.addAttribute("query", q);
+        model.addAttribute("movements", inventoryService.findMovements(q, pageable));
+        return "inventory/history";
     }
 
     private void populateInventory(Model model) {

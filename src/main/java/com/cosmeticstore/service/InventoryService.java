@@ -4,11 +4,16 @@ import com.cosmeticstore.dto.BatchAllocation;
 import com.cosmeticstore.dto.InventoryReceiptForm;
 import com.cosmeticstore.model.CosmeticProduct;
 import com.cosmeticstore.model.InventoryBatch;
+import com.cosmeticstore.model.StockMovement;
+import com.cosmeticstore.model.StockMovementType;
 import com.cosmeticstore.repository.CosmeticProductCatalog;
 import com.cosmeticstore.repository.InventoryBatchRepository;
+import com.cosmeticstore.repository.StockMovementRepository;
 import org.salespointframework.inventory.MultiInventory;
 import org.salespointframework.inventory.MultiInventoryItem;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,16 +30,21 @@ import java.util.Map;
  */
 @Service
 public class InventoryService {
+
+    private static final int MAX_REASON_LENGTH = 200;
     private final InventoryBatchRepository batches;
     private final MultiInventory<MultiInventoryItem> stockItems;
+    private final StockMovementRepository movements;
     private final CosmeticProductCatalog products;
     private final int expiryWarningDays;
 
     public InventoryService(InventoryBatchRepository batches, MultiInventory<MultiInventoryItem> stockItems,
+                            StockMovementRepository movements,
                             CosmeticProductCatalog products,
                             @Value("${cosmeticstore.inventory.expiry-warning-days:30}") int expiryWarningDays) {
         this.batches = batches;
         this.stockItems = stockItems;
+        this.movements = movements;
         this.products = products;
         if (expiryWarningDays < 0) throw new IllegalArgumentException("Số ngày cảnh báo hạn dùng không được âm.");
         this.expiryWarningDays = expiryWarningDays;
@@ -64,8 +74,9 @@ public class InventoryService {
                 .toList();
     }
 
+    /** Ghi nhận một lô hàng nhập kho và người thực hiện. */
     @Transactional
-    public InventoryBatch receive(InventoryReceiptForm form) {
+    public InventoryBatch receive(InventoryReceiptForm form, String performedBy) {
         String batchCode = normalizeBatchCode(form.getBatchCode());
         if (batches.existsByBatchCodeIgnoreCase(batchCode)) {
             throw new IllegalArgumentException("Mã lô hàng đã tồn tại.");
@@ -84,27 +95,47 @@ public class InventoryService {
         if (form.getQuantity() == null || form.getQuantity() <= 0) {
             throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
         }
-        return register(new InventoryBatch(batchCode, product, form.getReceivedAt(), form.getExpiresAt(), form.getQuantity()));
+        return register(new InventoryBatch(batchCode, product, form.getReceivedAt(), form.getExpiresAt(), form.getQuantity()),
+                performedBy);
     }
 
-    /** Lưu lô mới cùng dòng tồn kho Salespoint tương ứng; dòng tồn phải có trước vì lô tham chiếu tới nó. */
+    /**
+     * Lưu lô mới cùng dòng tồn kho Salespoint và lịch sử nhập. Dòng tồn phải được lưu trước vì lô tham chiếu tới nó.
+     */
     @Transactional
-    public InventoryBatch register(InventoryBatch batch) {
+    public InventoryBatch register(InventoryBatch batch, String performedBy) {
         stockItems.save(batch.getStock());
-        return batches.save(batch);
+        InventoryBatch saved = batches.save(batch);
+        movements.save(new StockMovement(StockMovementType.RECEIVED, saved, 0, "Nhập lô mới", performedBy));
+        return saved;
     }
 
+    /** Điều chỉnh tồn của một lô theo kết quả kiểm kê; bắt buộc có lý do và luôn lưu lại số cũ, số mới. */
     @Transactional
-    public InventoryBatch setQuantity(Long batchId, int quantity) {
+    public InventoryBatch setQuantity(Long batchId, int quantity, String reason, String performedBy) {
+        String normalizedReason = reason == null ? "" : reason.trim();
+        if (normalizedReason.isEmpty() || normalizedReason.length() > MAX_REASON_LENGTH) {
+            throw new IllegalArgumentException("Vui lòng nhập lý do điều chỉnh (tối đa " + MAX_REASON_LENGTH + " ký tự).");
+        }
         InventoryBatch batch = batches.findByIdForUpdate(batchId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lô hàng."));
         if (quantity < 0) throw new IllegalArgumentException("Số lượng tồn không được âm.");
         if (quantity > batch.getAvailableQuantity() && batch.getExpiresAt().isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("Không thể tăng tồn kho của lô đã hết hạn.");
         }
+        int before = batch.getAvailableQuantity();
+        if (quantity == before) throw new IllegalArgumentException("Số lượng mới trùng với số lượng hiện tại.");
         batch.setAvailableQuantity(quantity);
         stockItems.save(batch.getStock());
+        movements.save(new StockMovement(StockMovementType.ADJUSTED, batch, before, normalizedReason, performedBy));
         return batch;
+    }
+
+    /** Lịch sử nhập và điều chỉnh, lọc theo mã lô hoặc mã sản phẩm. */
+    @Transactional(readOnly = true)
+    public Page<StockMovement> findMovements(String keyword, Pageable pageable) {
+        String text = keyword == null ? "" : keyword.trim();
+        return movements.findByBatchCodeContainingIgnoreCaseOrProductCodeContainingIgnoreCase(text, text, pageable);
     }
 
     /** Số lượng còn bán được của từng sản phẩm; không tính các lô đã hết hạn. */

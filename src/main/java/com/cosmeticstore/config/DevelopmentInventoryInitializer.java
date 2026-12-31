@@ -43,6 +43,7 @@ public class DevelopmentInventoryInitializer implements DataInitializer {
     private void seed(String batchCode, String productCode, LocalDate expiresAt, int quantity) {
         if (batches.existsByBatchCodeIgnoreCase(batchCode)) return;
         products.findByProductCode(productCode).ifPresent(product -> inventory.register(
-                new InventoryBatch(batchCode, product, LocalDate.now().minusDays(30), expiresAt, quantity)));
+                new InventoryBatch(batchCode, product, LocalDate.now().minusDays(30), expiresAt, quantity),
+                "Dữ liệu mẫu"));
     }
 }
