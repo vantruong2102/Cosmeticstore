@@ -8,6 +8,8 @@ import com.cosmeticstore.model.CosmeticProduct;
 import com.cosmeticstore.repository.BrandRepository;
 import com.cosmeticstore.repository.CosmeticProductCatalog;
 import org.javamoney.moneta.Money;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,8 @@ import java.util.Locale;
 
 @Service
 public class CosmeticProductService {
+    private static final Sort BY_NAME = Sort.by("name", "productCode");
+
     private final CosmeticProductCatalog catalog;
     private final BrandRepository brands;
 
@@ -28,10 +32,26 @@ public class CosmeticProductService {
         this.catalog = catalog; this.brands = brands;
     }
 
+    /** Tìm toàn bộ sản phẩm khớp điều kiện, sắp theo tên. */
     @Transactional(readOnly = true)
     public List<CosmeticProduct> search(String query, String category, String brandCode) {
+        return catalog.findAll(matching(query, category, brandCode), BY_NAME);
+    }
+
+    /** Tìm sản phẩm theo từng trang; số trang vượt quá giới hạn được đưa về trang cuối. */
+    @Transactional(readOnly = true)
+    public Page<CosmeticProduct> searchPage(String query, String category, String brandCode, int page, int size) {
+        Specification<CosmeticProduct> filters = matching(query, category, brandCode);
+        Page<CosmeticProduct> result = catalog.findAll(filters, PageRequest.of(Math.max(page, 0), size, BY_NAME));
+        if (result.isEmpty() && result.getTotalPages() > 0) {
+            return catalog.findAll(filters, PageRequest.of(result.getTotalPages() - 1, size, BY_NAME));
+        }
+        return result;
+    }
+
+    private static Specification<CosmeticProduct> matching(String query, String category, String brandCode) {
         String keyword = normalizeFilter(query), selectedCategory = normalizeFilter(category), selectedBrand = normalizeFilter(brandCode);
-        Specification<CosmeticProduct> filters = (root, criteriaQuery, cb) -> {
+        return (root, criteriaQuery, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (keyword != null) {
                 String pattern = "%" + escapeLike(keyword.toLowerCase(Locale.ROOT)) + "%";
@@ -48,7 +68,6 @@ public class CosmeticProductService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
-        return catalog.findAll(filters, Sort.by(Sort.Direction.ASC, "name"));
     }
 
     @Transactional(readOnly = true)

@@ -17,7 +17,7 @@ import java.util.Map;
 @Service
 public class CartService {
 
-    private static final int MAX_SEARCH_RESULTS = 20;
+    private static final int MAX_SEARCH_RESULTS = 24;
 
     private final CosmeticProductService products;
     private final InventoryService inventory;
@@ -27,11 +27,11 @@ public class CartService {
         this.inventory = inventory;
     }
 
-    /** Tìm sản phẩm đang kinh doanh theo tên hoặc mã; sản phẩm còn hàng được xếp trước. */
+    /** Tìm sản phẩm đang kinh doanh theo tên, mã hoặc danh mục; sản phẩm còn hàng được xếp trước. */
     @Transactional(readOnly = true)
-    public List<SellableProduct> findSellable(String query) {
+    public List<SellableProduct> findSellable(String query, String category) {
         Map<String, Integer> stock = inventory.sellableStockByProductCode();
-        return products.search(query, null, null).stream()
+        return products.search(query, category, null).stream()
                 .filter(product -> product.getStatus() == ProductStatus.ACTIVE)
                 .map(product -> new SellableProduct(product, stock.getOrDefault(product.getProductCode(), 0)))
                 .sorted(Comparator.comparing(row -> row.stock() == 0))

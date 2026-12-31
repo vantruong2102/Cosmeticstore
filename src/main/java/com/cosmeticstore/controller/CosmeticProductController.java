@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 @RequestMapping("/staff/products")
 public class CosmeticProductController {
+    private static final int PAGE_SIZE = 20;
+
     private final CosmeticProductService productService;
     public CosmeticProductController(CosmeticProductService productService) { this.productService = productService; }
 
@@ -18,15 +20,17 @@ public class CosmeticProductController {
     public String list(@RequestParam(required = false) String q,
                        @RequestParam(required = false) String category,
                        @RequestParam(required = false) String brand,
+                       @RequestParam(defaultValue = "0") int page,
                        Model model) {
-        var products = productService.search(q, category, brand);
-        model.addAttribute("products", products);
+        var products = productService.searchPage(q, category, brand, page, PAGE_SIZE);
+        model.addAttribute("products", products.getContent());
+        model.addAttribute("page", products);
         model.addAttribute("query", q == null ? "" : q);
         model.addAttribute("selectedCategory", category == null ? "" : category);
         model.addAttribute("selectedBrand", brand == null ? "" : brand);
         model.addAttribute("categories", productService.availableCategories());
         model.addAttribute("brands", productService.availableBrands());
-        model.addAttribute("resultCount", products.size());
+        model.addAttribute("resultCount", products.getTotalElements());
         return "products/list";
     }
 
