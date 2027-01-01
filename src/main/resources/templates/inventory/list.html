@@ -24,7 +24,30 @@
     <div th:if="${#lists.isEmpty(nearExpiryBatches)}" class="alert alert-light border">Không có lô hàng nào sắp hết hạn trong <span th:text="${expiryWarningDays}"></span> ngày tới.</div>
     <section th:unless="${#lists.isEmpty(nearExpiryBatches)}" class="alert alert-warning">
         <strong>Các lô gần hết hạn</strong> (trong <span th:text="${expiryWarningDays}"></span> ngày):
-        <ul class="mb-0 mt-2"><li th:each="batch : ${nearExpiryBatches}" th:text="|${batch.product.name} — lô ${batch.batchCode}, còn ${batch.availableQuantity}, hạn ${#temporals.format(batch.expiresAt, 'dd/MM/yyyy')}|"></li></ul>
+        <ul class="mb-0 mt-2"><li th:each="batch : ${nearExpiryBatches}">
+            <span th:text="|${batch.product.name} — lô ${batch.batchCode}, tồn kho ${batch.availableQuantity}, hạn ${#temporals.format(batch.expiresAt, 'dd/MM/yyyy')}|"></span>
+            <span th:if="${batch.daysUntilExpiry > 0}" th:text="|, còn ${batch.daysUntilExpiry} ngày|"></span>
+            <span th:if="${batch.daysUntilExpiry <= 0}" th:text="|, đã quá hạn ${-batch.daysUntilExpiry} ngày|"></span>
+        </li></ul>
+    </section>
+    <p class="small text-secondary mb-3">Staff có thể báo quản lý và Manager có thể ngừng kinh doanh khi lô còn dưới <strong th:text="${expiryActionDays}"></strong> ngày đến hạn hoặc đã hết hạn.</p>
+
+    <section class="search-panel mb-4" sec:authorize="hasRole('MANAGER')">
+        <h2 class="h5 mb-3">Báo cáo sản phẩm cận hạn / hết hạn từ nhân viên</h2>
+        <div th:if="${#lists.isEmpty(pendingExpiredReports)}" class="text-secondary">Không có báo cáo hết hạn đang chờ xử lý.</div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(pendingExpiredReports)}">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Sản phẩm</th><th>Mã lô</th><th>Hạn sử dụng</th><th>Tồn lô</th><th>Nhân viên báo</th><th></th></tr></thead>
+                <tbody><tr th:each="report : ${pendingExpiredReports}">
+                    <td><span class="fw-semibold" th:text="${report.batch.product.productCode}"></span><br><span th:text="${report.batch.product.name}"></span></td>
+                    <td th:text="${report.batch.batchCode}"></td>
+                    <td th:text="${#temporals.format(report.batch.expiresAt, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${report.batch.availableQuantity}"></td>
+                    <td th:text="${report.reportedBy}"></td>
+                    <td class="text-end"><form th:action="@{/manager/inventory/expired-reports/{id}/discontinue(id=${report.id})}" method="post" onsubmit="return confirm('Ngừng kinh doanh sản phẩm này và đóng báo cáo?')"><button class="btn btn-sm btn-rose" type="submit">Ngừng kinh doanh</button></form></td>
+                </tr></tbody>
+            </table>
+        </div>
     </section>
 
     <section class="search-panel mb-4" sec:authorize="hasRole('MANAGER')">
@@ -51,12 +74,22 @@
 
     <section>
         <h2 class="h5 mb-3">Chi tiết lô hàng</h2>
-        <div class="table-responsive product-table-wrap"><table class="table align-middle mb-0"><thead><tr><th>Mã lô</th><th>Sản phẩm</th><th>Ngày nhập</th><th>Hạn sử dụng</th><th>Đã nhập</th><th>Còn lại</th><th sec:authorize="hasRole('MANAGER')" class="text-end">Điều chỉnh tồn</th></tr></thead><tbody>
+        <div class="table-responsive product-table-wrap"><table class="table align-middle mb-0"><thead><tr><th>Mã lô</th><th>Sản phẩm</th><th>Ngày nhập</th><th>Hạn sử dụng</th><th>Đã nhập</th><th>Còn lại</th><th sec:authorize="hasRole('STAFF')" class="text-end">Báo hết hạn</th><th sec:authorize="hasRole('MANAGER')" class="text-end">Điều chỉnh tồn</th><th sec:authorize="hasRole('MANAGER')" class="text-end">Xử lý hết hạn</th></tr></thead><tbody>
             <tr th:each="batch : ${batches}" th:classappend="${batch.expired and batch.availableQuantity > 0} ? ' table-danger' : ''">
                 <td class="fw-semibold" th:text="${batch.batchCode}"></td><td th:text="|${batch.product.productCode} — ${batch.product.name}|"></td><td th:text="${#temporals.format(batch.receivedAt, 'dd/MM/yyyy')}"></td><td th:text="${#temporals.format(batch.expiresAt, 'dd/MM/yyyy')}"></td><td th:text="${batch.receivedQuantity}"></td><td class="fw-semibold" th:text="${batch.availableQuantity}"></td>
+                <td sec:authorize="hasRole('STAFF')" class="text-end">
+                    <form th:if="${batch.isWithinExpiryActionWindow(expiryActionDays) and batch.availableQuantity > 0 and batch.product.status.name() == 'ACTIVE' and !pendingExpiredBatchIds.contains(batch.id)}" th:action="@{/staff/inventory/expired-reports}" method="post" onsubmit="return confirm('Báo lô hàng còn dưới ngưỡng ngày đến hạn hoặc đã hết hạn cho quản lý?')"><input type="hidden" name="batchId" th:value="${batch.id}"><button class="btn btn-sm btn-outline-danger" type="submit">Báo quản lý</button></form>
+                    <span th:if="${pendingExpiredBatchIds.contains(batch.id)}" class="small text-secondary">Đã báo quản lý</span>
+                    <span th:if="${!batch.isWithinExpiryActionWindow(expiryActionDays) or batch.availableQuantity == 0}" class="small text-secondary">—</span>
+                </td>
                 <td sec:authorize="hasRole('MANAGER')" class="text-end"><form th:action="@{/manager/inventory/adjust}" method="post" class="d-flex justify-content-end gap-2"><input type="hidden" name="batchId" th:value="${batch.id}"><input class="form-control form-control-sm inventory-quantity-input" type="number" name="quantity" min="0" th:value="${batch.availableQuantity}" aria-label="Số lượng tồn mới" required><input class="form-control form-control-sm inventory-reason-input" name="reason" maxlength="200" placeholder="Lý do" aria-label="Lý do điều chỉnh" required><button class="btn btn-sm btn-light" type="submit">Cập nhật</button></form></td>
+                <td sec:authorize="hasRole('MANAGER')" class="text-end">
+                    <form th:if="${batch.isWithinExpiryActionWindow(expiryActionDays) and batch.availableQuantity > 0 and batch.product.status.name() == 'ACTIVE'}" th:action="@{/manager/inventory/batches/{id}/discontinue(id=${batch.id})}" method="post" onsubmit="return confirm('Ngừng kinh doanh sản phẩm này vì lô còn dưới ngưỡng ngày đến hạn hoặc đã hết hạn?')"><button class="btn btn-sm btn-rose" type="submit">Ngừng kinh doanh</button></form>
+                    <span th:if="${!batch.isWithinExpiryActionWindow(expiryActionDays) or batch.availableQuantity == 0}" class="small text-secondary">—</span>
+                    <span th:if="${batch.product.status.name() == 'DISCONTINUED'}" class="small text-secondary">Đã ngừng</span>
+                </td>
             </tr>
-            <tr th:if="${#lists.isEmpty(batches)}"><td colspan="7" class="text-center text-secondary py-5">Chưa có lô hàng. Manager có thể ghi nhận lô nhập ở biểu mẫu phía trên.</td></tr>
+            <tr th:if="${#lists.isEmpty(batches)}"><td colspan="9" class="text-center text-secondary py-5">Chưa có lô hàng. Manager có thể ghi nhận lô nhập ở biểu mẫu phía trên.</td></tr>
         </tbody></table></div>
     </section>
 </main>
