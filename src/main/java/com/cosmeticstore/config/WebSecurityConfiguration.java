@@ -21,6 +21,7 @@ public class WebSecurityConfiguration {
                         .requestMatchers("/", "/home", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/login").permitAll()
                         .requestMatchers("/manager/**").hasRole("MANAGER")
+                        .requestMatchers("/staff/inventory/expired-reports").hasRole("STAFF")
                         .requestMatchers("/staff/**").hasAnyRole("MANAGER", "STAFF")
                         .anyRequest().authenticated())
                 // H2 Console chỉ bật trong profile dev; console cần POST không CSRF và iframe cùng nguồn.

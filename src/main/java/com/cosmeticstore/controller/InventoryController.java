@@ -44,6 +44,42 @@ public class InventoryController {
         return "inventory/list";
     }
 
+    @PostMapping("/staff/inventory/expired-reports")
+    public String reportExpired(@RequestParam Long batchId, @LoggedIn UserAccount staff,
+                                RedirectAttributes redirect) {
+        try {
+            inventoryService.reportExpiredBatch(batchId, staff.getUsername());
+            redirect.addFlashAttribute("successMessage", "Đã gửi báo cáo lô hết hạn cho quản lý.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("inventoryError", ex.getMessage());
+        }
+        return "redirect:/staff/inventory";
+    }
+
+    @PostMapping("/manager/inventory/expired-reports/{reportId}/discontinue")
+    public String discontinueExpiredReport(@org.springframework.web.bind.annotation.PathVariable Long reportId,
+                                           @LoggedIn UserAccount manager, RedirectAttributes redirect) {
+        try {
+            inventoryService.discontinueFromExpiredReport(reportId, manager.getUsername());
+            redirect.addFlashAttribute("successMessage", "Đã ngừng kinh doanh sản phẩm và xử lý báo cáo hết hạn.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("inventoryError", ex.getMessage());
+        }
+        return "redirect:/staff/inventory";
+    }
+
+    @PostMapping("/manager/inventory/batches/{batchId}/discontinue")
+    public String discontinueExpiredBatch(@org.springframework.web.bind.annotation.PathVariable Long batchId,
+                                          @LoggedIn UserAccount manager, RedirectAttributes redirect) {
+        try {
+            inventoryService.discontinueExpiredBatch(batchId, manager.getUsername());
+            redirect.addFlashAttribute("successMessage", "Đã ngừng kinh doanh sản phẩm thuộc lô hết hạn.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("inventoryError", ex.getMessage());
+        }
+        return "redirect:/staff/inventory";
+    }
+
     @PostMapping("/manager/inventory/receive")
     public String receive(@Valid @ModelAttribute("receiptForm") InventoryReceiptForm form,
                           BindingResult result, @LoggedIn UserAccount manager, Model model, RedirectAttributes redirect) {
@@ -90,7 +126,10 @@ public class InventoryController {
         model.addAttribute("batches", inventoryService.allBatches());
         model.addAttribute("stockByProduct", inventoryService.stockByProductCode());
         model.addAttribute("nearExpiryBatches", inventoryService.nearExpiryBatches());
+        model.addAttribute("pendingExpiredBatchIds", inventoryService.pendingExpiredBatchIds());
+        model.addAttribute("pendingExpiredReports", inventoryService.pendingExpiredReports());
         model.addAttribute("products", productService.search(null, null, null));
         model.addAttribute("expiryWarningDays", inventoryService.getExpiryWarningDays());
+        model.addAttribute("expiryActionDays", inventoryService.getExpiryActionDays());
     }
 }

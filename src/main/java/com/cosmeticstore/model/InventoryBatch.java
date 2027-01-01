@@ -15,6 +15,7 @@ import jakarta.persistence.UniqueConstraint;
 import org.salespointframework.inventory.MultiInventoryItem;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /**
@@ -92,6 +93,16 @@ public class InventoryBatch {
     public int getAvailableQuantity() { return stock.getQuantity().getAmount().intValueExact(); }
     public MultiInventoryItem getStock() { return stock; }
     public boolean isExpired() { return expiresAt.isBefore(LocalDate.now()); }
+    /** Đếm ngày lịch bao gồm cả ngày hiện tại; lô quá hạn trả về số âm. */
+    public long getDaysUntilExpiry() {
+        long days = ChronoUnit.DAYS.between(LocalDate.now(), expiresAt);
+        return days < 0 ? days : days + 1;
+    }
+    /** Lô đã hết hạn hoặc sẽ hết hạn trong số ngày được cấu hình cho thao tác xử lý. */
+    public boolean isWithinExpiryActionWindow(int days) {
+        if (days < 0) throw new IllegalArgumentException("Số ngày xử lý hạn dùng không được âm.");
+        return isExpired() || getDaysUntilExpiry() < days;
+    }
 
     private static String requireText(String value, String message) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException(message);

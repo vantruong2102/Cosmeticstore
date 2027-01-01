@@ -4,10 +4,12 @@ import com.cosmeticstore.dto.BatchAllocation;
 import com.cosmeticstore.dto.InventoryReceiptForm;
 import com.cosmeticstore.model.CosmeticProduct;
 import com.cosmeticstore.model.InventoryBatch;
+import com.cosmeticstore.model.ExpiredProductReport;
 import com.cosmeticstore.model.StockMovement;
 import com.cosmeticstore.model.StockMovementType;
 import com.cosmeticstore.repository.CosmeticProductCatalog;
 import com.cosmeticstore.repository.InventoryBatchRepository;
+import com.cosmeticstore.repository.ExpiredProductReportRepository;
 import com.cosmeticstore.repository.StockMovementRepository;
 import org.salespointframework.inventory.MultiInventory;
 import org.salespointframework.inventory.MultiInventoryItem;
@@ -23,6 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Quản lý tồn kho theo lô. Số lượng nằm trong {@link MultiInventory} của Salespoint; Salespoint không tự trừ loại kho
@@ -36,18 +40,25 @@ public class InventoryService {
     private final MultiInventory<MultiInventoryItem> stockItems;
     private final StockMovementRepository movements;
     private final CosmeticProductCatalog products;
+    private final ExpiredProductReportRepository expiredReports;
     private final int expiryWarningDays;
+    private final int expiryActionDays;
 
     public InventoryService(InventoryBatchRepository batches, MultiInventory<MultiInventoryItem> stockItems,
                             StockMovementRepository movements,
                             CosmeticProductCatalog products,
-                            @Value("${cosmeticstore.inventory.expiry-warning-days:30}") int expiryWarningDays) {
+                            ExpiredProductReportRepository expiredReports,
+                            @Value("${cosmeticstore.inventory.expiry-warning-days:30}") int expiryWarningDays,
+                            @Value("${cosmeticstore.inventory.expiry-action-days:5}") int expiryActionDays) {
         this.batches = batches;
         this.stockItems = stockItems;
         this.movements = movements;
         this.products = products;
+        this.expiredReports = expiredReports;
         if (expiryWarningDays < 0) throw new IllegalArgumentException("Số ngày cảnh báo hạn dùng không được âm.");
+        if (expiryActionDays < 0) throw new IllegalArgumentException("Số ngày cho phép xử lý hạn dùng không được âm.");
         this.expiryWarningDays = expiryWarningDays;
+        this.expiryActionDays = expiryActionDays;
     }
 
     @Transactional(readOnly = true)
@@ -72,6 +83,67 @@ public class InventoryService {
                 .filter(batch -> batch.getAvailableQuantity() > 0)
                 .filter(batch -> !batch.getExpiresAt().isBefore(today) && !batch.getExpiresAt().isAfter(warningDate))
                 .toList();
+    }
+
+    /** Nhân viên báo lô đã hết hạn; mỗi lô chỉ có một báo cáo đang chờ xử lý. */
+    @Transactional
+    public void reportExpiredBatch(Long batchId, String staffUsername) {
+        InventoryBatch batch = batches.findByIdForUpdate(batchId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lô hàng."));
+        if (!batch.isWithinExpiryActionWindow(expiryActionDays) || batch.getAvailableQuantity() <= 0) {
+            throw new IllegalArgumentException("Chỉ có thể báo lô đã hết hạn hoặc còn dưới "
+                    + expiryActionDays + " ngày đến hạn và vẫn còn hàng trong kho.");
+        }
+        if (expiredReports.existsByBatch_IdAndResolvedAtIsNull(batchId)) {
+            throw new IllegalArgumentException("Lô hàng này đã được báo và đang chờ quản lý xử lý.");
+        }
+        if (batch.getProduct().getStatus() == com.cosmeticstore.model.ProductStatus.DISCONTINUED) {
+            throw new IllegalArgumentException("Sản phẩm đã ngừng kinh doanh.");
+        }
+        expiredReports.save(new ExpiredProductReport(batch, staffUsername));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExpiredProductReport> pendingExpiredReports() {
+        return expiredReports.findAllByResolvedAtIsNullOrderByReportedAtAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> pendingExpiredBatchIds() {
+        return pendingExpiredReports().stream().map(report -> report.getBatch().getId()).collect(Collectors.toSet());
+    }
+
+    /** Quản lý ngừng kinh doanh sản phẩm từ báo cáo hết hạn và đóng báo cáo trong cùng giao dịch. */
+    @Transactional
+    public void discontinueFromExpiredReport(Long reportId, String managerUsername) {
+        ExpiredProductReport report = expiredReports.findById(reportId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy báo cáo hết hạn."));
+        if (report.isResolved()) throw new IllegalArgumentException("Báo cáo này đã được xử lý.");
+        discontinueExpiredBatch(report.getBatch().getId(), managerUsername);
+    }
+
+    /** Quản lý có thể tự xử lý lô hết hạn ngay cả khi nhân viên chưa gửi báo cáo. */
+    @Transactional
+    public void discontinueExpiredBatch(Long batchId, String managerUsername) {
+        InventoryBatch batch = batches.findByIdForUpdate(batchId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lô hàng."));
+        if (!batch.isWithinExpiryActionWindow(expiryActionDays) || batch.getAvailableQuantity() <= 0) {
+            throw new IllegalArgumentException("Chỉ có thể xử lý lô đã hết hạn hoặc còn dưới "
+                    + expiryActionDays + " ngày đến hạn và vẫn còn hàng trong kho.");
+        }
+
+        CosmeticProduct product = batch.getProduct();
+        if (product.getStatus() != com.cosmeticstore.model.ProductStatus.DISCONTINUED) {
+            product.discontinue();
+            products.save(product);
+        }
+        // Ngừng kinh doanh sản phẩm xử lý luôn các báo cáo đang chờ thuộc sản phẩm đó.
+        expiredReports.findAllByResolvedAtIsNullOrderByReportedAtAsc().stream()
+                .filter(report -> report.getBatch().getProduct().equals(product))
+                .forEach(report -> {
+                    report.resolve(managerUsername);
+                    expiredReports.save(report);
+                });
     }
 
     /** Ghi nhận một lô hàng nhập kho và người thực hiện. */
@@ -179,6 +251,7 @@ public class InventoryService {
     }
 
     public int getExpiryWarningDays() { return expiryWarningDays; }
+    public int getExpiryActionDays() { return expiryActionDays; }
 
     private static String normalizeProductCode(String code) {
         return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
