@@ -21,6 +21,12 @@
             <span th:text="${inventoryError}"></span><button type="button" class="app-toast-close" aria-label="Đóng thông báo">×</button>
         </div>
     </div>
+        <th:block th:with="expiredBatches=${batches.?[expired and availableQuantity > 0]}">
+        <section th:unless="${#lists.isEmpty(expiredBatches)}" class="alert alert-danger">
+            <strong>Các lô đã hết hạn, cần xử lý</strong> (không được bán):
+            <ul class="mb-0 mt-2"><li th:each="batch : ${expiredBatches}" th:text="|${batch.product.name} — lô ${batch.batchCode}, còn ${batch.availableQuantity}, hết hạn ${#temporals.format(batch.expiresAt, 'dd/MM/yyyy')}|"></li></ul>
+        </section>
+    </th:block>
     <div th:if="${#lists.isEmpty(nearExpiryBatches)}" class="alert alert-light border">Không có lô hàng nào sắp hết hạn trong <span th:text="${expiryWarningDays}"></span> ngày tới.</div>
     <section th:unless="${#lists.isEmpty(nearExpiryBatches)}" class="alert alert-warning">
         <strong>Các lô gần hết hạn</strong> (trong <span th:text="${expiryWarningDays}"></span> ngày):
