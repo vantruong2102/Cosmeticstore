@@ -1,0 +1,35 @@
+@startuml 08_State_DonHang
+<style>
+element {
+  LineThickness 1.6
+}
+stateDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.6 - Trang thai don hang
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam stateBorderThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 20
+skinparam state {
+  BackgroundColor white
+  BorderColor black
+}
+left to right direction
+
+state "OPEN" as OPEN : Đang mở
+state "PAID" as PAID : Đã thanh toán
+state "COMPLETED" as COMPLETED : Hoàn tất
+
+[*] --> OPEN : new Order
+OPEN --> PAID : payOrder
+PAID --> COMPLETED : completeOrder
+COMPLETED --> [*]
+@enduml

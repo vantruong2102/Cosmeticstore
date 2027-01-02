@@ -1,0 +1,92 @@
+@startuml 03_Sequence_XacNhanBanHang
+<style>
+element {
+  LineThickness 1.6
+}
+sequenceDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.2 - Sequence Diagram xac nhan ban hang
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 0
+skinparam sequence {
+  ParticipantBackgroundColor white
+  ParticipantBorderColor black
+  ActorBackgroundColor white
+  ActorBorderColor black
+  LifeLineBackgroundColor white
+  LifeLineBorderColor black
+  GroupBackgroundColor white
+  GroupBorderColor black
+}
+skinparam note {
+  BackgroundColor white
+  BorderColor black
+}
+hide footbox
+skinparam ParticipantPadding 8
+
+actor "Sales Staff /\nManager" as U
+participant ":CartController" as CC
+participant "cart:Cart" as C
+participant ":SaleService" as SS
+participant ":CosmeticProduct\nCatalog" as CAT
+participant ":InventoryService" as INV
+participant ":SaleAllocation\nRepository" as SAR
+participant ":OrderManagement" as OM
+
+U -> CC ++ : checkout(cashReceived)
+CC -> SS ++ : checkout(cart, seller, cashReceived)
+note right of SS
+  @Transactional: toàn bộ các bước
+  nằm trong một giao dịch
+end note
+
+alt tất cả kiểm tra hợp lệ
+  SS -> C ++ : isEmpty()
+  C --> SS -- : false
+  create participant "order:Order" as O
+  SS -> O : new Order(sellerId, CASH)
+
+  loop từng dòng giỏ, theo thứ tự mã sản phẩm
+    SS -> CAT ++ : findById(productId)
+    CAT --> SS -- : product
+    SS -> SS : kiểm tra trạng thái và giá
+    SS -> O ++ : addOrderLine(product, quantity)
+    deactivate O
+    SS -> INV ++ : deductByFefo(productCode, quantity)
+    INV -> INV : khóa lô, kiểm tra tồn,\ntrừ lô có hạn gần nhất trước
+    INV --> SS -- : List<BatchAllocation>
+    loop từng lô đã xuất
+      SS -> SAR ++ : save(saleAllocation)
+      deactivate SAR
+    end
+  end
+
+  SS -> SS : tính tổng tiền,\nkiểm tra tiền khách đưa
+  SS -> OM ++ : payOrder(order)
+  deactivate OM
+  SS -> OM ++ : completeOrder(order)
+  deactivate OM
+  SS --> CC : Receipt(orderId, total, change)
+  CC -> C ++ : clear()
+  deactivate C
+  CC --> U : chuyển đến chi tiết đơn, hiện tiền thừa
+
+else có bước không hợp lệ (giỏ rỗng, ngừng kinh doanh, giá đổi, thiếu tồn, thiếu tiền)
+  SS --> CC -- : SaleException
+  note right of SS
+    Rollback: không lưu đơn,
+    không trừ tồn
+  end note
+  CC --> U -- : thông báo lỗi, giữ nguyên giỏ hàng
+end
+@enduml

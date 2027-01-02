@@ -1,0 +1,138 @@
+@startuml 05_DesignClass_Domain
+<style>
+element {
+  LineThickness 1.6
+}
+classDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.4a - Design Class Diagram: lop mien nghiep vu
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam classBorderThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+}
+hide circle
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Product <<Salespoint>> {
+  - name : String
+  - price : MonetaryAmount
+}
+class MultiInventoryItem <<Salespoint>> {
+  - quantity : Quantity
+}
+class Order <<Salespoint>> {
+  + getOrderLines() : Totalable<OrderLine>
+  + getTotal() : MonetaryAmount
+}
+class OrderLine <<Salespoint>> {
+  - productName : String
+  - price : MonetaryAmount
+  - quantity : Quantity
+}
+class UserAccount <<Salespoint>> {
+  + getUsername() : String
+}
+
+class CosmeticProduct {
+  - productCode : String
+  - volume : String
+  - description : String
+  - imagePath : String
+  - status : ProductStatus
+  + updateDetails(...) : void
+  + assignBrand(brand : Brand) : void
+  + discontinue() : void
+}
+class Brand {
+  - id : Long
+  - code : String
+  - name : String
+  - country : String
+  - active : boolean
+  + updateDetails(name, country, description) : void
+  + activate() : void
+  + deactivate() : void
+}
+class InventoryBatch {
+  - id : Long
+  - batchCode : String
+  - receivedAt : LocalDate
+  - expiresAt : LocalDate
+  - receivedQuantity : int
+  + getAvailableQuantity() : int
+  + setAvailableQuantity(quantity : int) : void
+  + deduct(quantity : int) : void
+  + isExpired() : boolean
+  + isWithinExpiryActionWindow(days : int) : boolean
+}
+class ExpiredProductReport {
+  - id : Long
+  - reportedBy : String
+  - reportedAt : LocalDateTime
+  - resolvedBy : String
+  - resolvedAt : LocalDateTime
+  + resolve(manager : String) : void
+  + isResolved() : boolean
+}
+class StockMovement {
+  - id : Long
+  - type : StockMovementType
+  - batchCode : String
+  - productCode : String
+  - productName : String
+  - quantityBefore : int
+  - quantityAfter : int
+  - reason : String
+  - performedBy : String
+  - performedAt : LocalDateTime
+  + getDifference() : int
+}
+class SaleAllocation {
+  - id : Long
+  - orderId : String
+  - productId : String
+  - productCode : String
+  - unitPrice : BigDecimal
+  - batchCode : String
+  - expiresAt : LocalDate
+  - quantity : int
+}
+enum ProductStatus <<enumeration>> {
+  ACTIVE
+  DISCONTINUED
+}
+enum StockMovementType <<enumeration>> {
+  RECEIVED
+  ADJUSTED
+}
+
+Product <|-- CosmeticProduct
+CosmeticProduct "0..*   " --> "1      " Brand : brandEntity   
+CosmeticProduct ..> ProductStatus
+InventoryBatch "0..*   " --> "1   " CosmeticProduct : product   
+InventoryBatch "1   " *--> "1   " MultiInventoryItem : stock   
+ExpiredProductReport "0..*   " --> "1   " InventoryBatch : batch   
+StockMovement ..> InventoryBatch : chép mã lô   
+StockMovement ..> StockMovementType
+SaleAllocation ..> InventoryBatch : chép mã lô, hạn   
+SaleAllocation ..> Order : orderId 
+Order "1   " *--> "1..*   " OrderLine
+Order ..> UserAccount : mã người bán   
+OrderLine ..> Product : mã sản phẩm   
+@enduml

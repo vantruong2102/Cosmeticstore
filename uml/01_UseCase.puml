@@ -1,0 +1,97 @@
+@startuml 01_UseCase
+<style>
+element {
+  LineThickness 1.6
+}
+</style>
+' Hinh 1.1 - Bieu do Use Case cua CosmeticStore
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.4
+skinparam usecaseBorderThickness 1.6
+skinparam defaultFontColor black
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actor {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam linetype polyline
+left to right direction
+skinparam nodesep 10
+skinparam ranksep 140
+
+actor "Manager" as M
+actor "Sales Staff" as S
+
+rectangle "CosmeticStore" {
+  usecase "                UC-05 Quản lý sản phẩm                " as UC05
+  usecase "              UC-06 Quản lý thương hiệu              " as UC06
+  usecase "         UC-07 Quản lý tài khoản nhân viên         " as UC07
+  usecase "                  UC-09 Nhập thêm hàng                  " as UC09
+  usecase "                 UC-10 Cập nhật tồn kho                 " as UC10
+  usecase "FR-18 Tra cứu lịch sử nhập và điều chỉnh kho" as UCLS
+  usecase "       UC-17 Xử lý lô hết hạn / gần hết hạn       " as UC14X
+  usecase "        UC-16 Báo lô hết hạn / gần hết hạn        " as UC14B
+  usecase "                      UC-01 Đăng nhập                      " as UC01
+  usecase "                       UC-02 Đăng xuất                       " as UC02
+  usecase "                   UC-03 Xem sản phẩm                   " as UC03
+  usecase "               UC-04 Tìm kiếm sản phẩm               " as UC04
+  usecase "                     UC-08 Xem tồn kho                     " as UC08
+  usecase "       UC-14 Xem cảnh báo lô gần hết hạn       " as UC14
+  usecase "           UC-11 Tạo và cập nhật giỏ hàng           " as UC11
+  usecase "           UC-13 Tra cứu lịch sử đơn hàng           " as UC13
+  usecase "                      UC-15 In hóa đơn                      " as UC15
+  usecase "               UC-12 Xác nhận bán hàng               " as UC12
+  usecase "                          Tính tổng tiền                          " as TT
+  usecase "            Kiểm tra và trừ tồn theo FEFO            " as TK
+  usecase "                         Lưu đơn hàng                         " as LD
+}
+
+M --- UC05
+M --- UC06
+M --- UC07
+M --- UC09
+M --- UC10
+M --- UCLS
+M --- UC14X
+M --- UC01
+M --- UC02
+M --- UC03
+M --- UC04
+M --- UC08
+M --- UC14
+M --- UC11
+M --- UC13
+M --- UC15
+M --- UC12
+
+UC14B ---- S
+UC01 ---- S
+UC02 ---- S
+UC03 ---- S
+UC04 ---- S
+UC08 ---- S
+UC14 ---- S
+UC11 ---- S
+UC13 ---- S
+UC15 ---- S
+UC12 ---- S
+
+UC12 ..> TT : <<include>>
+UC12 ..> TK : <color:white>..............</color>«include»
+UC12 ..> LD : <<include>>
+
+UCLS -[hidden]-> TT
+UCLS -[hidden]-> TT
+UC14X -[hidden]-> TK
+UC14X -[hidden]-> TK
+UC12 -[hidden]-> LD
+UC12 -[hidden]-> LD
+@enduml

@@ -1,0 +1,70 @@
+@startuml 04_Sequence_NhapHang
+<style>
+element {
+  LineThickness 1.6
+}
+sequenceDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.3 - Sequence Diagram nhap them hang
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 0
+skinparam sequence {
+  ParticipantBackgroundColor white
+  ParticipantBorderColor black
+  ActorBackgroundColor white
+  ActorBorderColor black
+  LifeLineBackgroundColor white
+  LifeLineBorderColor black
+  GroupBackgroundColor white
+  GroupBorderColor black
+}
+skinparam note {
+  BackgroundColor white
+  BorderColor black
+}
+hide footbox
+
+actor "Manager" as U
+participant ":InventoryController" as IC
+participant ":InventoryService" as INV
+participant ":InventoryBatch\nRepository" as BR
+participant ":CosmeticProduct\nCatalog" as CAT
+participant ":MultiInventory" as MI
+participant ":StockMovement\nRepository" as SMR
+
+U -> IC ++ : receive(form)
+IC -> INV ++ : receive(form, username)
+note right of INV
+  @Transactional
+end note
+
+alt dữ liệu hợp lệ
+  INV -> BR ++ : existsByBatchCodeIgnoreCase(batchCode)
+  BR --> INV -- : false
+  INV -> CAT ++ : findByProductCode(productCode)
+  CAT --> INV -- : product
+  INV -> INV : kiểm tra ngày nhập,\nhạn sử dụng, số lượng
+  INV -> INV ++ : register(batch, username)
+  INV -> MI ++ : save(stock)
+  deactivate MI
+  INV -> BR ++ : save(batch)
+  BR --> INV -- : saved
+  INV -> SMR ++ : save(movement: RECEIVED)
+  deactivate SMR
+  deactivate INV
+  INV --> IC : InventoryBatch
+  IC --> U : thông báo nhập hàng thành công
+else trùng mã lô, không có sản phẩm, ngày hoặc số lượng không hợp lệ
+  INV --> IC -- : IllegalArgumentException
+  IC --> U -- : thông báo lỗi, không lưu dữ liệu
+end
+@enduml
