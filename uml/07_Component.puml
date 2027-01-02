@@ -1,0 +1,62 @@
+@startuml 07_Component
+<style>
+element {
+  LineThickness 1.6
+}
+componentDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.5 - So do thanh phan he thong
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam componentBorderThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 0
+skinparam component {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam database {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actor {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam linetype ortho
+skinparam componentStyle uml2
+
+actor "Manager /\nSales Staff" as U
+
+node "Máy người dùng" {
+  component "Trình duyệt\n(HTML, Bootstrap)" as Browser
+}
+
+node "Máy chủ ứng dụng (Spring Boot)" {
+  component "Spring Security" as Sec
+  component "Controllers\n(Spring MVC)" as Ctrl
+  component "Giao diện\n(Thymeleaf)" as View
+  component "Services\n(Cart, Sale, Inventory, OrderHistory,\nProduct, Brand, Employee)" as Svc
+  component "Repositories\n(Spring Data JPA)" as Repo
+  component "Salespoint\n(Catalog, Inventory, Order, UserAccount)" as SP
+}
+
+database "H2 (dev)\nPostgreSQL (postgres)" as DB
+
+U --> Browser
+Browser --> Sec : HTTP  
+Sec --> Ctrl
+Ctrl --> View
+Ctrl --> Svc
+Svc --> Repo
+Svc --> SP
+Repo --> DB : JDBC  
+SP --> DB : JDBC  
+@enduml

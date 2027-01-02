@@ -1,0 +1,128 @@
+@startuml 06_DesignClass_Service
+<style>
+element {
+  LineThickness 1.6
+}
+classDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.4b - Design Class Diagram: dich vu ban hang va kho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam classBorderThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+}
+hide circle
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+hide empty members
+left to right direction
+skinparam nodesep 25
+skinparam ranksep 45
+
+class CartController {
+  + add(cart, productCode, quantity) : String
+  + update(cart, itemId, quantity) : String
+  + remove(cart, itemId) : String
+  + checkout(cart, seller, cashReceived) : String
+}
+class OrderController {
+  + list(viewer, q, page) : String
+  + detail(viewer, id) : String
+}
+class InventoryController {
+  + receive(form, manager) : String
+  + adjust(batchId, quantity, reason, manager) : String
+  + reportExpired(batchId, staff) : String
+  + discontinueExpiredReport(reportId, manager) : String
+  + discontinueExpiredBatch(batchId, manager) : String
+  + history(q, page) : String
+}
+
+class CartService {
+  + findSellable(query, category) : List<SellableProduct>
+  + add(cart, productCode, quantity) : void
+  + changeQuantity(cart, itemId, quantity) : void
+  + remove(cart, itemId) : void
+}
+class SaleService <<Facade>> {
+  + checkout(cart, seller, cashReceived) : Receipt
+}
+class OrderHistoryService {
+  + search(viewer, orderCode, pageable) : Page<OrderListItem>
+  + findById(viewer, orderId) : OrderDetail
+}
+class CosmeticProductService {
+  + search(query, category, brandCode) : List<CosmeticProduct>
+  + findByCode(productCode) : CosmeticProduct
+  + create(form) : CosmeticProduct
+  + update(currentCode, form) : CosmeticProduct
+  + discontinue(productCode) : CosmeticProduct
+}
+class InventoryService {
+  + receive(form, performedBy) : InventoryBatch
+  + setQuantity(batchId, quantity, reason, performedBy) : InventoryBatch
+  + deductByFefo(productCode, quantity) : List<BatchAllocation>
+  + nearExpiryBatches() : List<InventoryBatch>
+  + reportExpiredBatch(batchId, staffUsername) : void
+  + discontinueExpiredBatch(batchId, managerUsername) : void
+  + findMovements(keyword, pageable) : Page<StockMovement>
+}
+
+interface CosmeticProductCatalog <<interface>> {
+  + findByProductCode(productCode) : Optional<CosmeticProduct>
+}
+interface BrandRepository <<interface>>
+interface SaleAllocationRepository <<interface>> {
+  + findByOrderIdOrderByIdAsc(orderId) : List<SaleAllocation>
+}
+interface InventoryBatchRepository <<interface>> {
+  + findForFefoUpdate(product) : List<InventoryBatch>
+  + findByIdForUpdate(id) : Optional<InventoryBatch>
+}
+interface StockMovementRepository <<interface>>
+interface ExpiredProductReportRepository <<interface>>
+
+class Cart <<Salespoint>>
+interface "Catalog<T>" as Catalog <<interface>> <<Salespoint>>
+interface "OrderManagement<Order>" as OrderManagement <<interface>> <<Salespoint>>
+interface "MultiInventory<T>" as MultiInventory <<interface>> <<Salespoint>>
+interface UserAccountManagement <<interface>> <<Salespoint>>
+
+CartController --> CartService
+CartController --> SaleService
+CartController --> CosmeticProductService
+OrderController --> OrderHistoryService
+InventoryController --> InventoryService
+InventoryController --> CosmeticProductService
+
+CartService ..> Cart
+SaleService ..> Cart
+CartService --> CosmeticProductService
+CartService --> InventoryService
+SaleService --> InventoryService
+SaleService --> CosmeticProductCatalog
+SaleService --> SaleAllocationRepository
+SaleService --> OrderManagement
+OrderHistoryService --> OrderManagement
+OrderHistoryService --> SaleAllocationRepository
+OrderHistoryService --> UserAccountManagement
+CosmeticProductService --> CosmeticProductCatalog
+CosmeticProductService --> BrandRepository
+InventoryService --> InventoryBatchRepository
+InventoryService --> MultiInventory
+InventoryService --> StockMovementRepository
+InventoryService --> CosmeticProductCatalog
+InventoryService --> ExpiredProductReportRepository
+Catalog <|-- CosmeticProductCatalog
+@enduml

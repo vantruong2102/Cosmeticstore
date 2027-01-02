@@ -1,0 +1,105 @@
+@startuml 02_AnalysisClass
+<style>
+element {
+  LineThickness 1.6
+}
+classDiagram {
+  LineThickness 1.6
+}
+</style>
+' Hinh 2.1 - Analysis Class Diagram
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.6
+skinparam classBorderThickness 1.6
+skinparam defaultFontColor black
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+class "Tài khoản" as TaiKhoan {
+  tên đăng nhập
+  họ tên
+  vai trò
+  trạng thái
+}
+class "Giỏ hàng" as GioHang {
+  tổng tiền
+}
+class "Dòng giỏ" as DongGio {
+  số lượng
+  thành tiền
+}
+class "Đơn hàng" as DonHang {
+  mã đơn
+  thời gian
+  trạng thái
+  tổng tiền
+}
+class "Dòng đơn" as DongDon {
+  tên sản phẩm
+  số lượng
+  đơn giá khi bán
+}
+class "Thương hiệu" as ThuongHieu {
+  mã thương hiệu
+  tên
+  trạng thái
+}
+class "Sản phẩm" as SanPham {
+  mã sản phẩm
+  tên
+  danh mục
+  dung tích
+  giá bán
+  trạng thái
+}
+class "Phân bổ xuất lô" as PhanBo {
+  số lượng xuất
+  hạn sử dụng
+}
+class "Lô hàng" as LoHang {
+  mã lô
+  ngày nhập
+  hạn sử dụng
+  số lượng còn lại
+}
+class "Biến động kho" as BienDong {
+  loại
+  số lượng trước
+  số lượng sau
+  lý do
+  thời gian
+}
+class "Báo cáo hết hạn" as BaoCao {
+  người báo
+  thời gian báo
+  người xử lý
+  thời gian xử lý
+}
+
+TaiKhoan "1   " -- "0..1   " GioHang
+TaiKhoan "1   " -- "0..*   " DonHang
+GioHang "1   " *-- "0..*   " DongGio
+DonHang "1   " *-- "1..*   " DongDon
+DongGio "0..*   " -- "1   " SanPham
+DongDon "0..*   " -- "1   " SanPham
+ThuongHieu "1   " -- "0..*   " SanPham
+DongDon "1   " *-- "1..*   " PhanBo
+PhanBo "0..*   " -- "1   " LoHang
+SanPham "1   " -- "0..*   " LoHang
+LoHang "1   " -- "0..*   " BienDong
+LoHang "1   " -- "0..*   " BaoCao
+@enduml
